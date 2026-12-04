@@ -1,0 +1,1089 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Single HTML — an archive of one-file worlds</title>
+<meta name="description" content="A living archive of single-file websites, films, experiments and worlds made with different AI models.">
+<meta property="og:title" content="Single HTML — an archive of one-file worlds">
+<meta property="og:description" content="Websites, films and experiments that fit in one HTML file. Each made by a different model.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0b0c'/%3E%3Ctext x='16' y='23' font-family='monospace' font-size='18' fill='%23c7ff4a' text-anchor='middle'%3E/%3C/text%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0c;
+    --bg-soft: #111113;
+    --ink: #ece7dd;
+    --muted: #8d897f;
+    --dim: #5f5c55;
+    --line: rgba(236, 231, 221, 0.14);
+    --line-soft: rgba(236, 231, 221, 0.07);
+    --accent: #c7ff4a;
+    --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: "Helvetica Neue", Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, rgba(199, 255, 74, 0.055), transparent 60%),
+      radial-gradient(900px 500px at 0% 30%, rgba(255, 255, 255, 0.028), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  ::selection { background: var(--accent); color: #101008; }
+
+  .grain {
+    position: fixed;
+    inset: -30%;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0.5;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.045'/%3E%3C/svg%3E");
+  }
+
+  .frame {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(to right, var(--line-soft) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--line-soft) 1px, transparent 1px);
+    background-size: 90px 90px;
+    mask-image: linear-gradient(to bottom, black, transparent 75%);
+  }
+
+  a { color: inherit; }
+
+  .masthead {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.85rem clamp(1rem, 4vw, 3.5rem);
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .brand .slash {
+    color: var(--accent);
+    font-size: 1rem;
+    transform: translateY(1px);
+  }
+
+  .masthead .tagline {
+    margin-left: 0.35rem;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .masthead .spacer { flex: 1; }
+
+  .head-link {
+    color: var(--muted);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+  }
+
+  .head-link:hover { color: var(--ink); border-color: var(--accent); }
+
+  .head-link .live-dot {
+    display: inline-block;
+    width: 5px;
+    height: 5px;
+    margin-right: 0.45rem;
+    border-radius: 50%;
+    background: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 0 clamp(1rem, 4vw, 3.5rem) 4rem;
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(17rem, 0.8fr);
+    gap: clamp(2rem, 5vw, 6rem);
+    align-items: end;
+    padding: clamp(3.5rem, 9vw, 8rem) 0 clamp(2.5rem, 5vw, 4.5rem);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    margin: 0 0 1.6rem;
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px rgba(199, 255, 74, 0.12);
+    animation: pulse 3.2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(199, 255, 74, 0.1); }
+    50% { box-shadow: 0 0 0 7px rgba(199, 255, 74, 0.02); }
+  }
+
+  .hero h1 {
+    margin: 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(3.1rem, 8.4vw, 8.4rem);
+    line-height: 0.92;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-side {
+    padding-bottom: 0.5rem;
+  }
+
+  .hero-side p {
+    margin: 0 0 2rem;
+    max-width: 34ch;
+    color: var(--muted);
+    font-size: clamp(0.92rem, 1.15vw, 1.04rem);
+    line-height: 1.65;
+  }
+
+  .hero-side p strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    border-top: 1px solid var(--line);
+    padding-top: 1.25rem;
+  }
+
+  .stats .value {
+    display: block;
+    font-family: var(--serif);
+    font-size: clamp(1.5rem, 2.5vw, 2.1rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+
+  .stats .label {
+    display: block;
+    margin-top: 0.45rem;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .controls {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) auto auto;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 1.4rem 0 1.1rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .search {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .search svg {
+    position: absolute;
+    left: 0.95rem;
+    width: 15px;
+    height: 15px;
+    color: var(--dim);
+    pointer-events: none;
+  }
+
+  .search input {
+    width: 100%;
+    height: 2.9rem;
+    padding: 0 3.4rem 0 2.6rem;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.018);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .search input::placeholder { color: var(--dim); }
+  .search input:focus { border-color: rgba(199, 255, 74, 0.55); background: rgba(199, 255, 74, 0.03); }
+
+  .search .key {
+    position: absolute;
+    right: 0.8rem;
+    display: grid;
+    place-items: center;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 0.6rem;
+  }
+
+  .select-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .select-wrap::after {
+    content: "↓";
+    position: absolute;
+    right: 0.85rem;
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    pointer-events: none;
+  }
+
+  select {
+    height: 2.9rem;
+    appearance: none;
+    padding: 0 2.2rem 0 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(255, 255, 255, 0.018);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    outline: none;
+  }
+
+  select:hover, select:focus-visible { border-color: rgba(236, 231, 221, 0.32); color: var(--ink); }
+  select option { background: #141416; color: var(--ink); }
+
+  .model-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding: 1.1rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .model-strip .strip-label {
+    margin-right: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.42rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: color 0.2s, border-color 0.2s, background 0.2s;
+  }
+
+  .chip .count { color: var(--dim); font-size: 0.56rem; }
+  .chip:hover { color: var(--ink); border-color: rgba(236, 231, 221, 0.3); }
+
+  .chip[aria-pressed="true"] {
+    color: #101208;
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .chip[aria-pressed="true"] .count { color: rgba(16, 18, 8, 0.55); }
+
+  .results-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 1.15rem 0 1.35rem;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .results-bar .clear {
+    appearance: none;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    cursor: pointer;
+    padding: 0;
+    border-bottom: 1px solid transparent;
+  }
+
+  .results-bar .clear:hover { color: var(--ink); border-color: var(--accent); }
+  .results-bar .clear[hidden] { display: none; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: clamp(1rem, 2.2vw, 2rem);
+    padding-bottom: 2rem;
+  }
+
+  .card {
+    --hue: 150;
+    position: relative;
+    min-width: 0;
+    border-top: 1px solid var(--line);
+    padding-top: 0.85rem;
+    animation: rise 0.55s cubic-bezier(0.22, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+  }
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .card a {
+    display: block;
+    text-decoration: none;
+    outline: none;
+  }
+
+  .thumb {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background:
+      radial-gradient(115% 120% at 18% 12%, hsl(var(--hue) 58% 34% / 0.95), transparent 62%),
+      radial-gradient(90% 100% at 88% 90%, hsl(calc(var(--hue) + 55) 62% 42% / 0.62), transparent 58%),
+      linear-gradient(150deg, #191a1c, #0e0e10);
+    isolation: isolate;
+  }
+
+  .thumb::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.055) 0 1px, transparent 1px 5px),
+      linear-gradient(to top, rgba(6, 6, 7, 0.72), transparent 55%);
+    opacity: 0.8;
+  }
+
+  .thumb::after {
+    content: "";
+    position: absolute;
+    inset: -40%;
+    z-index: 3;
+    background: linear-gradient(115deg, transparent 42%, rgba(255, 255, 255, 0.13) 49%, transparent 56%);
+    transform: translateX(-55%);
+    transition: transform 0.85s cubic-bezier(0.22, 0.7, 0.2, 1);
+    pointer-events: none;
+  }
+
+  .card:hover .thumb::after { transform: translateX(55%); }
+
+  .thumb img {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: saturate(0.92) contrast(1.02);
+    transition: transform 0.7s cubic-bezier(0.22, 0.7, 0.2, 1), filter 0.4s;
+  }
+
+  .card:hover .thumb img { transform: scale(1.035); filter: saturate(1.02) contrast(1.03); }
+
+  .thumb .num {
+    position: absolute;
+    z-index: 2;
+    left: clamp(0.6rem, 1.2vw, 1rem);
+    bottom: -0.5rem;
+    font-family: var(--serif);
+    font-size: clamp(4rem, 9vw, 7.4rem);
+    line-height: 0.8;
+    letter-spacing: -0.06em;
+    color: rgba(255, 255, 255, 0.22);
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  .thumb .tags-top {
+    position: absolute;
+    z-index: 2;
+    top: 0.7rem;
+    left: 0.7rem;
+    right: 0.7rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .thumb .kind {
+    padding: 0.3rem 0.5rem;
+    background: rgba(8, 8, 9, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(5px);
+  }
+
+  .thumb .featured {
+    color: var(--accent);
+    padding: 0.3rem 0;
+  }
+
+  .thumb .open-hint {
+    position: absolute;
+    z-index: 4;
+    right: 0.75rem;
+    bottom: 0.7rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.42rem 0.65rem;
+    background: var(--accent);
+    color: #111407;
+    font-family: var(--mono);
+    font-size: 0.56rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+
+  .card:hover .open-hint, .card a:focus-visible .open-hint { opacity: 1; transform: none; }
+
+  .card a:focus-visible .thumb { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .body { padding: 0.95rem 0 0; }
+
+  .model-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  .model-row .dot {
+    width: 5px;
+    height: 5px;
+    flex: none;
+    border-radius: 50%;
+    background: hsl(var(--hue) 65% 55%);
+  }
+
+  .model-row .date { margin-left: auto; white-space: nowrap; }
+
+  .body h2 {
+    margin: 0.55rem 0 0;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(1.35rem, 1.9vw, 1.8rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    max-width: 26ch;
+    text-wrap: balance;
+    transition: color 0.2s;
+  }
+
+  .card:hover .body h2 { color: var(--accent); }
+
+  .body .summary {
+    margin: 0.55rem 0 0;
+    max-width: 42ch;
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .body .bottom {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    margin-top: 0.8rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid var(--line-soft);
+  }
+
+  .tech-tag {
+    font-family: var(--mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    border: 1px solid var(--line-soft);
+    padding: 0.24rem 0.42rem;
+    white-space: nowrap;
+  }
+
+  .bottom .size {
+    margin-left: auto;
+    font-family: var(--mono);
+    font-size: 0.55rem;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    white-space: nowrap;
+  }
+
+  .empty-state {
+    padding: 5rem 1rem 6rem;
+    text-align: center;
+    border-top: 1px solid var(--line);
+  }
+
+  .empty-state h2 {
+    margin: 0 0 0.6rem;
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+  }
+
+  .empty-state p {
+    margin: 0 auto;
+    max-width: 40ch;
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .empty-state code {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--accent);
+  }
+
+  .site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 2rem;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 2rem 0 1rem;
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-family: var(--mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+  }
+
+  .site-footer a { color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .site-footer a:hover { color: var(--ink); border-color: var(--accent); }
+
+  .site-footer .note { text-transform: none; letter-spacing: 0.04em; font-size: 0.62rem; max-width: 46ch; }
+
+  @media (max-width: 980px) {
+    .hero { grid-template-columns: 1fr; align-items: start; gap: 2.5rem; }
+    .hero-side { max-width: 34rem; }
+    .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .controls { grid-template-columns: 1fr 1fr; }
+    .controls .search { grid-column: 1 / -1; }
+  }
+
+  @media (max-width: 620px) {
+    .masthead { padding: 0.75rem 1rem; }
+    .masthead .tagline { display: none; }
+    .head-link.repo { display: none; }
+    main { padding-inline: 1rem; }
+    .hero { padding-top: 3rem; }
+    .grid { grid-template-columns: 1fr; gap: 1.7rem; }
+    .controls { grid-template-columns: 1fr; }
+    .select-wrap { width: 100%; }
+    .select-wrap select { width: 100%; }
+    .stats { max-width: 22rem; }
+    .thumb .num { font-size: 6rem; }
+    .site-footer { flex-direction: column; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="frame" aria-hidden="true"></div>
+
+<header class="masthead">
+  <a class="brand" href="./"><span>Single</span><span class="slash">/</span><span>Html</span></a>
+  <span class="tagline">one file, one world</span>
+  <span class="spacer"></span>
+  <a class="head-link repo" id="repo-link" href="#" hidden>Repo ↗</a>
+  <a class="head-link" href="manifest.json"><span class="live-dot"></span>Manifest</a>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">AI-made · single-file · living archive</p>
+      <h1>Everything here is <em>one file.</em></h1>
+    </div>
+    <div class="hero-side">
+      <p>
+        Websites, films, toys and small worlds. Each one was generated by a
+        different model and shipped as a <strong>single HTML file</strong> —
+        no build step, no assets folder, no excuses.
+      </p>
+      <div class="stats" aria-live="polite">
+        <div><span class="value" id="stat-works">—</span><span class="label">works</span></div>
+        <div><span class="value" id="stat-models">—</span><span class="label">models</span></div>
+        <div><span class="value" id="stat-size">—</span><span class="label">of source</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="controls" aria-label="Filter the archive">
+    <label class="search">
+      <span class="sr-only">Search the archive</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.4-3.4"></path>
+      </svg>
+      <input id="search" type="search" placeholder="Search worlds, models, tags…" autocomplete="off" spellcheck="false">
+      <span class="key" aria-hidden="true">/</span>
+    </label>
+    <span class="select-wrap">
+      <label class="sr-only" for="kind">Kind</label>
+      <select id="kind">
+        <option value="">All kinds</option>
+      </select>
+    </span>
+    <span class="select-wrap">
+      <label class="sr-only" for="sort">Sort</label>
+      <select id="sort">
+        <option value="curated">Curated</option>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="largest">Largest file</option>
+        <option value="az">A → Z</option>
+      </select>
+    </span>
+  </section>
+
+  <div class="model-strip" id="models" aria-label="Filter by model"></div>
+
+  <div class="results-bar">
+    <span id="result-count">Loading archive…</span>
+    <button class="clear" id="clear" type="button" hidden>Clear filters ×</button>
+  </div>
+
+  <section class="grid" id="grid" aria-label="Archive entries"></section>
+
+  <div class="empty-state" id="empty" hidden>
+    <h2>No worlds found.</h2>
+    <p>Try a different search, or clear the filters. If the archive is empty, run <code>npm run import -- &lt;file&gt;</code>.</p>
+  </div>
+
+  <footer class="site-footer">
+    <span id="footer-credit">Single HTML — an archive by Abhinav</span>
+    <span class="note">Each work is a standalone file. Click a card to run it full-bleed in the viewer.</span>
+    <span><a href="manifest.json">manifest.json</a></span>
+  </footer>
+</main>
+
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const grid = $('grid');
+  const empty = $('empty');
+  const searchInput = $('search');
+  const kindSelect = $('kind');
+  const sortSelect = $('sort');
+  const modelStrip = $('models');
+  const resultCount = $('result-count');
+  const clearButton = $('clear');
+  const url = new URL(window.location.href);
+
+  const state = {
+    q: url.searchParams.get('q') || '',
+    model: url.searchParams.get('model') || '',
+    kind: url.searchParams.get('kind') || '',
+    sort: url.searchParams.get('sort') || 'curated'
+  };
+
+  searchInput.value = state.q;
+  kindSelect.value = state.kind;
+  sortSelect.value = state.sort;
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function hashHue(text) {
+    let hash = 0;
+    for (let i = 0; i < text.length; i += 1) {
+      hash = (hash * 31 + text.charCodeAt(i)) % 360;
+    }
+    return (hash + 200) % 360;
+  }
+
+  function humanSize(bytes) {
+    if (!Number.isFinite(bytes)) return '';
+    if (bytes < 1024) return bytes + ' B';
+    const units = ['KB', 'MB', 'GB'];
+    let value = bytes / 1024;
+    let unit = 0;
+    while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit += 1; }
+    return (value >= 10 ? value.toFixed(0) : value.toFixed(1)) + ' ' + units[unit];
+  }
+
+  function shortSize(bytes) {
+    if (!Number.isFinite(bytes)) return '';
+    const mb = bytes / (1024 * 1024);
+    if (mb >= 1) return (mb >= 10 ? mb.toFixed(0) : mb.toFixed(1)) + ' MB';
+    return Math.max(1, Math.round(bytes / 1024)) + ' KB';
+  }
+
+  function formatDate(iso) {
+    if (!iso) return '';
+    const date = new Date(iso + 'T00:00:00Z');
+    if (Number.isNaN(date.getTime())) return iso;
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  function kindLabel(kind) {
+    return String(kind || 'other').replace(/^\w/, (c) => c.toUpperCase());
+  }
+
+  let entries = [];
+  let site = {};
+  let filtered = [];
+
+  function modelNames() {
+    return [...new Set(entries.map((entry) => entry.model?.name).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+  }
+
+  function buildChips() {
+    const counts = new Map();
+    for (const entry of entries) {
+      const name = entry.model?.name || 'Unknown model';
+      counts.set(name, (counts.get(name) || 0) + 1);
+    }
+    const names = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const parts = [
+      `<span class="strip-label">Models</span>`,
+      `<button class="chip" type="button" data-model="" aria-pressed="${state.model === ''}">All <span class="count">${entries.length}</span></button>`
+    ];
+    for (const [name, count] of names) {
+      parts.push(
+        `<button class="chip" type="button" data-model="${escapeHtml(name)}" aria-pressed="${state.model === name}">${escapeHtml(name)} <span class="count">${count}</span></button>`
+      );
+    }
+    modelStrip.innerHTML = parts.join('');
+  }
+
+  function kindOptions() {
+    const kinds = [...new Set(entries.map((entry) => entry.kind))].sort();
+    kindSelect.innerHTML =
+      `<option value="">All kinds</option>` +
+      kinds.map((kind) => `<option value="${escapeHtml(kind)}">${escapeHtml(kindLabel(kind))}</option>`).join('');
+    if (state.kind && !kinds.includes(state.kind)) state.kind = '';
+    kindSelect.value = state.kind;
+  }
+
+  function applyFilters() {
+    const query = state.q.trim().toLowerCase();
+    filtered = entries.filter((entry) => {
+      if (state.kind && entry.kind !== state.kind) return false;
+      if (state.model && (entry.model?.name || 'Unknown model') !== state.model) return false;
+      if (!query) return true;
+      const haystack = [
+        entry.title,
+        entry.summary,
+        entry.model?.name,
+        entry.model?.vendor,
+        entry.kind,
+        entry.series,
+        ...(entry.tags || []),
+        ...(entry.tech || [])
+      ]
+        .join(' ')
+        .toLowerCase();
+      return query.split(/\s+/).every((word) => haystack.includes(word));
+    });
+
+    if (state.sort === 'newest') {
+      filtered.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+    } else if (state.sort === 'oldest') {
+      filtered.sort((a, b) => (a.createdAt > b.createdAt ? 1 : a.createdAt < b.createdAt ? -1 : 0));
+    } else if (state.sort === 'largest') {
+      filtered.sort((a, b) => (b.sizeBytes || 0) - (a.sizeBytes || 0));
+    } else if (state.sort === 'az') {
+      filtered.sort((a, b) => a.title.localeCompare(b.title));
+    }
+  }
+
+  function cardHtml(entry, index) {
+    const hue = hashHue(entry.slug || entry.title);
+    const cover = entry.cover
+      ? `entries/${encodeURIComponent(entry.slug)}/${entry.cover.split('/').map(encodeURIComponent).join('/')}`
+      : '';
+    const viewer = `viewer.html?slug=${encodeURIComponent(entry.slug)}`;
+    const tags = [...(entry.tech || []), ...(entry.tags || [])];
+    const visibleTags = [...new Set(tags)].slice(0, 3);
+    const extra = Math.max(0, new Set(tags).size - visibleTags.length);
+
+    return `
+      <article class="card" style="--hue:${hue}; --i:${Math.min(index, 12)}">
+        <a href="${viewer}" aria-label="Open ${escapeHtml(entry.title)}">
+          <div class="thumb">
+            ${cover ? `<img src="${cover}" alt="" loading="lazy" decoding="async">` : ''}
+            <div class="tags-top">
+              <span class="kind">${escapeHtml(kindLabel(entry.kind))}</span>
+              ${entry.featured ? '<span class="featured">✦ Featured</span>' : ''}
+            </div>
+            <span class="num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+            <span class="open-hint">Open ↗</span>
+          </div>
+          <div class="body">
+            <div class="model-row">
+              <span class="dot" aria-hidden="true"></span>
+              <span>${escapeHtml(entry.model?.name || 'Unknown model')}</span>
+              <span class="date">${escapeHtml(formatDate(entry.createdAt))}</span>
+            </div>
+            <h2>${escapeHtml(entry.title)}</h2>
+            ${entry.summary ? `<p class="summary">${escapeHtml(entry.summary)}</p>` : ''}
+            <div class="bottom">
+              ${visibleTags.map((tag) => `<span class="tech-tag">${escapeHtml(tag)}</span>`).join('')}
+              ${extra ? `<span class="tech-tag">+${extra}</span>` : ''}
+              <span class="size">${escapeHtml(shortSize(entry.sizeBytes))}</span>
+            </div>
+          </div>
+        </a>
+      </article>`;
+  }
+
+  function render() {
+    applyFilters();
+    grid.innerHTML = filtered.map(cardHtml).join('');
+    empty.hidden = filtered.length > 0;
+
+    const noun = filtered.length === 1 ? 'work' : 'works';
+    resultCount.textContent = `${filtered.length} ${noun}` + (filtered.length !== entries.length ? ` of ${entries.length}` : '');
+    clearButton.hidden = !(state.q || state.model || state.kind);
+
+    for (const chip of modelStrip.querySelectorAll('.chip')) {
+      chip.setAttribute('aria-pressed', String(chip.dataset.model === state.model));
+    }
+
+    const params = new URLSearchParams();
+    if (state.q) params.set('q', state.q);
+    if (state.model) params.set('model', state.model);
+    if (state.kind) params.set('kind', state.kind);
+    if (state.sort && state.sort !== 'curated') params.set('sort', state.sort);
+    const next = params.toString();
+    window.history.replaceState(null, '', next ? `?${next}` : window.location.pathname);
+  }
+
+  function setStats() {
+    const models = modelNames().length;
+    const total = entries.reduce((sum, entry) => sum + (entry.sizeBytes || 0), 0);
+    $('stat-works').textContent = String(entries.length).padStart(2, '0');
+    $('stat-models').textContent = String(models).padStart(2, '0');
+    $('stat-size').textContent = humanSize(total);
+  }
+
+  function errorState(message) {
+    grid.innerHTML = '';
+    empty.hidden = false;
+    empty.querySelector('h2').textContent = 'Could not load the archive.';
+    empty.querySelector('p').innerHTML = escapeHtml(message);
+    resultCount.textContent = 'Manifest unavailable';
+  }
+
+  try {
+    const response = await fetch('manifest.json', { cache: 'no-store' });
+    if (!response.ok) throw new Error(`manifest.json returned ${response.status}`);
+    const manifest = await response.json();
+    entries = Array.isArray(manifest.entries) ? manifest.entries : [];
+    site = manifest.site || {};
+
+    if (site.title) document.title = `${site.title} — an archive of one-file worlds`;
+    if (site.description) {
+      const meta = document.querySelector('meta[name="description"]');
+      if (meta) meta.setAttribute('content', site.description);
+    }
+    if (site.repoUrl) {
+      const repo = $('repo-link');
+      repo.href = site.repoUrl;
+      repo.hidden = false;
+    }
+    if (site.author) {
+      $('footer-credit').textContent = `${site.title || 'Single HTML'} — an archive by ${site.author}`;
+    }
+
+    kindOptions();
+    buildChips();
+    setStats();
+    render();
+
+    if (!entries.length) {
+      empty.hidden = false;
+      empty.querySelector('h2').textContent = 'The archive is empty.';
+      empty.querySelector('p').innerHTML = 'Add a file with <code>npm run import -- &lt;path-to-file.html&gt;</code>, then rebuild the manifest.';
+    }
+  } catch (error) {
+    errorState('Run the local preview with "npm run serve" instead of opening index.html directly. ' + error.message);
+  }
+
+  searchInput.addEventListener('input', () => {
+    state.q = searchInput.value;
+    render();
+  });
+
+  kindSelect.addEventListener('change', () => {
+    state.kind = kindSelect.value;
+    render();
+  });
+
+  sortSelect.addEventListener('change', () => {
+    state.sort = sortSelect.value;
+    render();
+  });
+
+  modelStrip.addEventListener('click', (event) => {
+    const chip = event.target.closest('.chip');
+    if (!chip) return;
+    const next = chip.dataset.model || '';
+    state.model = state.model === next ? '' : next;
+    render();
+  });
+
+  clearButton.addEventListener('click', () => {
+    state.q = '';
+    state.model = '';
+    state.kind = '';
+    state.sort = 'curated';
+    searchInput.value = '';
+    kindSelect.value = '';
+    sortSelect.value = 'curated';
+    render();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === '/' && document.activeElement !== searchInput) {
+      event.preventDefault();
+      searchInput.focus();
+    }
+    if (event.key === 'Escape' && document.activeElement === searchInput) {
+      searchInput.value = '';
+      state.q = '';
+      render();
+      searchInput.blur();
+    }
+  });
+})();
+</script>
+</body>
+</html>

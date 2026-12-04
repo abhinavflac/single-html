@@ -1,0 +1,27 @@
+{
+  "title": "Where the Ocean Remembers",
+  "slug": "where-the-ocean-remembers",
+  "summary": "A single-file film. A 58 MB MP4 is embedded as base64, decoded in the browser, and played through a minimal full-screen cinema shell.",
+  "createdAt": "2026-12-03",
+  "model": {
+    "name": "MiniMax M4 Max",
+    "vendor": "MiniMax"
+  },
+  "kind": "film",
+  "tags": [
+    "ocean",
+    "memory",
+    "cinematic",
+    "ambient"
+  ],
+  "tech": [
+    "embedded-video",
+    "base64",
+    "blob-url"
+  ],
+  "featured": true,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "where-the-ocean-remembers.html",
+  "notes": "The entire MP4 lives inside index.html. There are no external assets, no network requests, and no build step."
+}

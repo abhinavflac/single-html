@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/abhinavflac/single-html/schema/entry.schema.json",
+  "title": "Single HTML entry",
+  "description": "Metadata for one work inside entries/<slug>/meta.json.",
+  "type": "object",
+  "required": ["title", "model", "kind", "createdAt"],
+  "additionalProperties": true,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 140
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Optional. Must match the entry folder name when present."
+    },
+    "summary": {
+      "type": "string",
+      "maxLength": 320,
+      "description": "One or two sentences shown on the archive card."
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date",
+      "description": "YYYY-MM-DD. When the piece was generated."
+    },
+    "model": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": true,
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "vendor": { "type": "string" },
+        "version": { "type": "string" },
+        "url": { "type": "string", "format": "uri" }
+      }
+    },
+    "prompt": {
+      "type": "string",
+      "description": "The prompt that produced the piece, verbatim if you still have it."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["site", "experience", "film", "artwork", "tool", "demo", "other"]
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string" },
+      "maxItems": 12
+    },
+    "tech": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Detected or chosen implementation tags, e.g. three.js, webgl, embedded-video."
+    },
+    "featured": {
+      "type": "boolean",
+      "default": false
+    },
+    "order": {
+      "type": "number",
+      "description": "Optional manual sort weight. Lower comes first."
+    },
+    "draft": {
+      "type": "boolean",
+      "default": false,
+      "description": "Drafts stay out of manifest.json and the public gallery."
+    },
+    "entry": {
+      "type": "string",
+      "default": "index.html",
+      "description": "HTML file inside the entry folder, relative to it."
+    },
+    "cover": {
+      "type": "string",
+      "description": "Optional preview image inside the entry folder, e.g. cover.webp."
+    },
+    "live": {
+      "type": "string",
+      "format": "uri",
+      "description": "Optional external URL. Use when a file is too large for GitHub Pages or lives elsewhere."
+    },
+    "series": {
+      "type": "string",
+      "description": "Optional grouping key, e.g. hms-hyperion."
+    },
+    "variant": {
+      "type": "string",
+      "description": "Optional label inside a series, e.g. film-v4."
+    },
+    "sourceFile": {
+      "type": "string",
+      "description": "Original filename or URL, kept for provenance."
+    },
+    "notes": {
+      "type": "string",
+      "description": "Optional context exposed in the manifest."
+    }
+  }
+}

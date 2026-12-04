@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T07:40:39.127Z",
+  "site": {
+    "title": "Single HTML",
+    "tagline": "One file. One world.",
+    "description": "A living archive of single-file websites, films, experiments and worlds made with different AI models.",
+    "author": "Abhinav",
+    "repoUrl": "https://github.com/abhinavflac/single-html",
+    "baseUrl": ""
+  },
+  "count": 2,
+  "entries": [
+    {
+      "slug": "the-viaduct-express",
+      "title": "The Viaduct Express — Interactive Steam Locomotive",
+      "summary": "An alpine pass at golden hour with a controllable steam locomotive: orbit camera, speed and whistle controls, eight camera views, and a bundled three.js world in one HTML file.",
+      "model": {
+        "name": "MiniMax M4 Max",
+        "vendor": "MiniMax"
+      },
+      "kind": "experience",
+      "tags": [
+        "train",
+        "alpine",
+        "interactive",
+        "golden-hour"
+      ],
+      "tech": [
+        "three.js",
+        "webgl",
+        "shaders",
+        "web-audio"
+      ],
+      "createdAt": "2026-12-03",
+      "featured": true,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "notes": "Drag to orbit, scroll to zoom, 1–8 for camera views, W for the whistle, Space to pause, R to record, H to hide the UI.",
+      "sourceFile": "the-viaduct-express.html",
+      "path": "entries/the-viaduct-express/index.html",
+      "viewerPath": "viewer.html?slug=the-viaduct-express",
+      "url": "entries/the-viaduct-express/index.html",
+      "viewerUrl": "viewer.html?slug=the-viaduct-express",
+      "sizeBytes": 908991
+    },
+    {
+      "slug": "where-the-ocean-remembers",
+      "title": "Where the Ocean Remembers",
+      "summary": "A single-file film. A 58 MB MP4 is embedded as base64, decoded in the browser, and played through a minimal full-screen cinema shell.",
+      "model": {
+        "name": "MiniMax M4 Max",
+        "vendor": "MiniMax"
+      },
+      "kind": "film",
+      "tags": [
+        "ocean",
+        "memory",
+        "cinematic",
+        "ambient"
+      ],
+      "tech": [
+        "embedded-video",
+        "base64",
+        "blob-url"
+      ],
+      "createdAt": "2026-12-03",
+      "featured": true,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "notes": "The entire MP4 lives inside index.html. There are no external assets, no network requests, and no build step.",
+      "sourceFile": "where-the-ocean-remembers.html",
+      "path": "entries/where-the-ocean-remembers/index.html",
+      "viewerPath": "viewer.html?slug=where-the-ocean-remembers",
+      "url": "entries/where-the-ocean-remembers/index.html",
+      "viewerUrl": "viewer.html?slug=where-the-ocean-remembers",
+      "sizeBytes": 60931611
+    }
+  ]
+}

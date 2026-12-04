@@ -1,0 +1,28 @@
+{
+  "title": "The Viaduct Express — Interactive Steam Locomotive",
+  "slug": "the-viaduct-express",
+  "summary": "An alpine pass at golden hour with a controllable steam locomotive: orbit camera, speed and whistle controls, eight camera views, and a bundled three.js world in one HTML file.",
+  "createdAt": "2026-12-03",
+  "model": {
+    "name": "MiniMax M4 Max",
+    "vendor": "MiniMax"
+  },
+  "kind": "experience",
+  "tags": [
+    "train",
+    "alpine",
+    "interactive",
+    "golden-hour"
+  ],
+  "tech": [
+    "three.js",
+    "webgl",
+    "shaders",
+    "web-audio"
+  ],
+  "featured": true,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "the-viaduct-express.html",
+  "notes": "Drag to orbit, scroll to zoom, 1–8 for camera views, W for the whistle, Space to pause, R to record, H to hide the UI."
+}

@@ -1,0 +1,19 @@
+{
+  "name": "single-html",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A living archive of single-file HTML websites, films, experiments and worlds made by different AI models.",
+  "type": "module",
+  "scripts": {
+    "new": "node scripts/new.mjs",
+    "import": "node scripts/import.mjs",
+    "build": "node scripts/build-manifest.mjs",
+    "validate": "node scripts/validate.mjs",
+    "serve": "node scripts/serve.mjs",
+    "dev": "node scripts/serve.mjs",
+    "check": "node scripts/build-manifest.mjs --check && node scripts/validate.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
