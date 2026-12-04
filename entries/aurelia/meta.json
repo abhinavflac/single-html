@@ -1,0 +1,30 @@
+{
+  "title": "Aurelia — A 50-Gun Ship Under Sail",
+  "slug": "aurelia",
+  "summary": "A 50-gun ship under full sail, 1784: a procedural sea-and-sky simulation with adjustable time of day, wind, cloud cover and sail trim, a free-flying camera, and a fully explorable three.js ocean in one file.",
+  "createdAt": "2026-12-03",
+  "model": {
+    "name": "MiniMax M4 Max",
+    "vendor": "MiniMax"
+  },
+  "kind": "experience",
+  "tags": [
+    "ship",
+    "sailing",
+    "maritime",
+    "1784",
+    "interactive",
+    "ocean"
+  ],
+  "tech": [
+    "three.js",
+    "webgl",
+    "shaders",
+    "canvas"
+  ],
+  "featured": true,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "index (4).html",
+  "notes": "Drag to orbit, scroll to zoom, right-drag to pan. WASD / arrows move, Q E down / up, F furls the sails, Space pauses, H hides the UI."
+}

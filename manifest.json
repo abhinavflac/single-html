@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T07:40:39.127Z",
+  "generatedAt": "2026-12-04T07:47:33.491Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,8 +9,46 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 2,
+  "count": 3,
   "entries": [
+    {
+      "slug": "aurelia",
+      "title": "Aurelia — A 50-Gun Ship Under Sail",
+      "summary": "A 50-gun ship under full sail, 1784: a procedural sea-and-sky simulation with adjustable time of day, wind, cloud cover and sail trim, a free-flying camera, and a fully explorable three.js ocean in one file.",
+      "model": {
+        "name": "MiniMax M4 Max",
+        "vendor": "MiniMax"
+      },
+      "kind": "experience",
+      "tags": [
+        "ship",
+        "sailing",
+        "maritime",
+        "1784",
+        "interactive",
+        "ocean"
+      ],
+      "tech": [
+        "three.js",
+        "webgl",
+        "shaders",
+        "canvas"
+      ],
+      "createdAt": "2026-12-03",
+      "featured": true,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "notes": "Drag to orbit, scroll to zoom, right-drag to pan. WASD / arrows move, Q E down / up, F furls the sails, Space pauses, H hides the UI.",
+      "sourceFile": "index (4).html",
+      "path": "entries/aurelia/index.html",
+      "viewerPath": "viewer.html?slug=aurelia",
+      "url": "entries/aurelia/index.html",
+      "viewerUrl": "viewer.html?slug=aurelia",
+      "sizeBytes": 603539
+    },
     {
       "slug": "the-viaduct-express",
       "title": "The Viaduct Express — Interactive Steam Locomotive",
