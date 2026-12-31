@@ -1,0 +1,25 @@
+{
+  "title": "N407VT Thorns Jet",
+  "slug": "n407vt-thorns-jet",
+  "summary": "A detailed interactive 3D recreation of the N407VT Thorns jet, with two finishes, orbit controls, and cinematic studio lighting.",
+  "createdAt": "2026-12-31",
+  "model": {
+    "name": "Astra 6.2"
+  },
+  "kind": "experience",
+  "tags": [
+    "jet",
+    "3d",
+    "aviation",
+    "interactive"
+  ],
+  "tech": [
+    "three.js",
+    "webgl",
+    "canvas"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "index.html"
+}
