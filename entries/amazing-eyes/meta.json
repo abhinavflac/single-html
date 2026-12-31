@@ -1,0 +1,27 @@
+{
+  "title": "Amazing Eyes — Pure Code Recreation",
+  "slug": "amazing-eyes",
+  "summary": "A 30-second procedural eye animation with synchronized audio, scrubbable playback, and built-in MP4 export.",
+  "createdAt": "2026-11-23",
+  "model": {
+    "name": "Gemini 4 Neon",
+    "vendor": "Google"
+  },
+  "kind": "film",
+  "tags": [
+    "eyes",
+    "animation",
+    "procedural",
+    "music",
+    "interactive"
+  ],
+  "tech": [
+    "canvas",
+    "svg",
+    "web-audio"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "amazing-eyes.html"
+}

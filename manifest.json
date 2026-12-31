@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T10:50:55.145Z",
+  "generatedAt": "2026-12-31T11:12:44.184Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,7 +9,7 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 5,
+  "count": 6,
   "entries": [
     {
       "slug": "aurelia",
@@ -119,6 +119,41 @@
       "url": "entries/where-the-ocean-remembers/index.html",
       "viewerUrl": "viewer.html?slug=where-the-ocean-remembers",
       "sizeBytes": 60931611
+    },
+    {
+      "slug": "amazing-eyes",
+      "title": "Amazing Eyes — Pure Code Recreation",
+      "summary": "A 30-second procedural eye animation with synchronized audio, scrubbable playback, and built-in MP4 export.",
+      "model": {
+        "name": "Gemini 4 Neon",
+        "vendor": "Google"
+      },
+      "kind": "film",
+      "tags": [
+        "eyes",
+        "animation",
+        "procedural",
+        "music",
+        "interactive"
+      ],
+      "tech": [
+        "canvas",
+        "svg",
+        "web-audio"
+      ],
+      "createdAt": "2026-11-23",
+      "featured": false,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "sourceFile": "amazing-eyes.html",
+      "path": "entries/amazing-eyes/index.html",
+      "viewerPath": "viewer.html?slug=amazing-eyes",
+      "url": "entries/amazing-eyes/index.html",
+      "viewerUrl": "viewer.html?slug=amazing-eyes",
+      "sizeBytes": 476004
     },
     {
       "slug": "opus-vermiculatum",
