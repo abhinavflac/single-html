@@ -1,0 +1,1650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drink Gun</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800&family=Cinzel:wght@500;700&family=Fraunces:ital,wght@0,900;1,800&family=IBM+Plex+Mono:wght@400;500&family=Playball&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #e08a3c;
+    --fg: #e9e6de;
+    --muted: rgba(233, 230, 222, 0.62);
+    --line: rgba(233, 230, 222, 0.16);
+    --tray-bg: rgba(13, 14, 15, 0.86);
+    --display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+    --tray: 86px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #111213;
+    color: var(--fg);
+    font-family: var(--mono);
+    overflow: hidden;
+  }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; }
+  .vignette {
+    position: fixed; inset: 0; pointer-events: none;
+    background: radial-gradient(120% 95% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
+  }
+  .bar {
+    position: fixed; top: 0; left: 0; right: 0; height: 56px; padding: 0 28px;
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    border-bottom: 1px solid var(--line); font-size: 11px; color: var(--muted);
+  }
+  .brand { display: flex; align-items: baseline; gap: 14px; }
+  .brand b { font: 600 22px/1 var(--display); letter-spacing: 0.1em; color: var(--fg); }
+  .tools { display: flex; align-items: center; gap: 22px; }
+  .tools button {
+    font: inherit; color: var(--fg); background: none; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 2px; padding: 7px 12px;
+    transition: border-color 0.2s;
+  }
+  .tools button:hover { border-color: var(--muted); }
+  .tools button::before {
+    content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 9px; vertical-align: 1px;
+    background: var(--muted); transition: background 0.3s;
+  }
+  .tools button[aria-pressed="true"]::before { background: var(--accent); }
+  .readout { position: fixed; left: 28px; bottom: calc(var(--tray) + 26px); pointer-events: none; }
+  .readout small { display: block; font-size: 11px; color: var(--muted); }
+  #drink-name {
+    margin: 6px 0 2px;
+    font: 600 clamp(44px, 6vw, 84px)/0.95 var(--display);
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
+  }
+  #drink-tag { margin: 0; font-size: 13px; color: var(--accent); transition: color 0.6s; }
+  .spec { position: fixed; right: 28px; bottom: calc(var(--tray) + 26px); margin: 0; width: 244px; font-size: 12px; pointer-events: none; }
+  .spec div { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line); }
+  .spec dt { color: var(--muted); }
+  .spec dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0; height: var(--tray);
+    display: grid; grid-template-columns: repeat(6, minmax(150px, 1fr));
+    background: var(--tray-bg); border-top: 1px solid var(--line);
+    overflow-x: auto; scrollbar-width: none;
+  }
+  .chip {
+    position: relative; display: flex; align-items: center; gap: 14px; padding: 0 18px;
+    border: 0; border-right: 1px solid var(--line); background: transparent;
+    color: var(--fg); font: inherit; text-align: left; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .chip:last-child { border-right: 0; }
+  .chip::before {
+    content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 2px;
+    background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.35s ease;
+  }
+  .chip:hover { background: rgba(233, 230, 222, 0.05); }
+  .chip:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+  .chip[aria-pressed="true"] { background: rgba(233, 230, 222, 0.08); }
+  .chip[aria-pressed="true"]::before { transform: scaleX(1); }
+  .can { position: relative; flex: none; width: 30px; height: 54px; margin-top: 3px; border-radius: 2px; }
+  .can canvas { display: block; width: 100%; height: 100%; border-radius: 2px; filter: saturate(0.8) brightness(0.72); transition: filter 0.25s; }
+  .chip:hover canvas, .chip[aria-pressed="true"] canvas { filter: none; }
+  .can::before {
+    content: ''; position: absolute; left: 2px; right: 2px; top: -3px; height: 3px;
+    border-radius: 1px 1px 0 0; background: #9da1a4;
+  }
+  .can::after {
+    content: ''; position: absolute; inset: 0; border-radius: 2px;
+    background: linear-gradient(90deg, rgba(0,0,0,0.5), rgba(255,255,255,0.1) 38%, rgba(0,0,0,0.05) 62%, rgba(0,0,0,0.55));
+  }
+  .meta { display: grid; gap: 1px; min-width: 0; }
+  .meta small { font-size: 10px; color: var(--muted); }
+  .meta b { font: 600 22px/1.05 var(--display); letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; }
+  .meta i { font-size: 11px; font-style: normal; color: var(--muted); white-space: nowrap; }
+  .loading {
+    position: fixed; inset: 0; display: grid; place-items: center;
+    font-size: 12px; color: var(--muted); background: #111213;
+    transition: opacity 0.6s;
+  }
+  .loading.done { opacity: 0; pointer-events: none; }
+  body.side .bar, body.side .readout, body.side .spec, body.side .dock, body.side .vignette, body.side .loading { display: none; }
+  @media (max-width: 860px) {
+    .bar { padding: 0 16px; }
+    .readout { left: 16px; }
+    .brand span, .tools .hint, .spec { display: none; }
+    .dock { display: flex; }
+    .chip { flex: none; width: 164px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="3D drink gun viewer"></canvas>
+<div class="vignette"></div>
+<header class="bar">
+  <div class="brand"><b>DG-2</b><span>Beverage delivery system</span></div>
+  <div class="tools">
+    <span class="hint">Drag to orbit / scroll to zoom / keys 1-6 to load</span>
+    <button id="spin" aria-pressed="true">Auto-rotate</button>
+  </div>
+</header>
+<section class="readout">
+  <small>Chambered</small>
+  <h1 id="drink-name">-</h1>
+  <p id="drink-tag"></p>
+</section>
+<dl class="spec" id="spec"></dl>
+<nav class="dock" id="dock" aria-label="Drinks"></nav>
+<div class="loading" id="loading">Loading</div>
+<script>
+// Side-profile outlines traced from demos/slava-axe-subdi.jpg (1858 x 1060).
+// Units are blueprint pixels: x grows toward the muzzle, y grows downward.
+// The scene maps 100 px to one world unit with px (900, 500) at the origin.
+window.BLUEPRINT = {
+  size: [1858, 1060],
+
+  // Shoulder stock, upper white piece and its through-hole
+  stockTop: [[92, 368], [120, 340], [450, 455], [461, 470], [461, 580], [448, 590], [430, 570], [100, 550]],
+  stockHole: [[113, 440], [310, 510], [316, 522], [306, 535], [113, 528]],
+
+  // Slate chassis: butt, bottom bar, and the riser behind the grip
+  frame: [[98, 562], [430, 572], [448, 594], [466, 602], [468, 790], [478, 822], [780, 824], [800, 786],
+    [826, 780], [850, 758], [904, 668], [921, 650], [921, 596], [1000, 596], [1004, 606], [852, 868],
+    [848, 915], [838, 953], [820, 948], [680, 882], [425, 882], [208, 790], [98, 578]],
+  frameTri1: [[172, 600], [368, 603], [228, 726]],
+  frameTri2: [[398, 632], [398, 752], [272, 750]],
+
+  // Black block the can's rear end rests on
+  cradle: [[250, 380], [292, 315], [312, 297], [350, 281], [420, 281], [470, 400], [480, 470], [480, 598],
+    [462, 606], [300, 480], [250, 420]],
+
+  // Pistol grip and its three recessed panels
+  grip: [[1003, 598], [1022, 591], [1040, 598], [1118, 682], [1119, 698], [1092, 745], [1088, 762],
+    [1052, 835], [1050, 858], [1037, 880], [1036, 912], [1020, 929], [1003, 913], [860, 913], [849, 903],
+    [847, 868], [995, 605]],
+  gripA: [[1006, 620], [1022, 612], [1100, 690], [1080, 734], [986, 651]],
+  gripB: [[974, 668], [1074, 758], [1047, 820], [940, 736]],
+  gripC: [[930, 756], [1040, 846], [1026, 872], [1022, 893], [1000, 893], [926, 890], [888, 866], [886, 842]],
+
+  // Lower receiver with trigger guard opening, and the trigger
+  lower: [[918, 555], [1335, 555], [1322, 610], [1312, 690], [1118, 690], [1022, 592], [918, 596]],
+  guard: [[1124, 642], [1141, 582], [1288, 580], [1306, 596], [1290, 657], [1128, 656]],
+  trigger: [[1145, 583], [1213, 586], [1197, 655], [1127, 650], [1121, 640]],
+
+  // Upper receiver with the screen window and slider slot
+  upper: [[992, 350], [1040, 374], [1132, 409], [1545, 411], [1580, 428], [1580, 500], [1600, 522],
+    [1630, 578], [1628, 592], [1612, 608], [1376, 606], [1300, 497], [1155, 497], [1122, 557], [928, 560],
+    [955, 480]],
+  screen: [[1320, 440], [1527, 440], [1527, 577], [1378, 577], [1320, 507]],
+  slot: [[1117, 460], [1240, 460], [1240, 472], [1117, 472]],
+  recess: [[1110, 488], [1312, 488], [1350, 560], [1110, 560]],
+
+  // Block under the can collar
+  magBlock: [[856, 546], [906, 546], [920, 562], [920, 640], [902, 662], [860, 636], [857, 628]],
+
+  // Top: sight hood, dark LED block, fin, rail
+  hood: [[880, 268], [897, 250], [930, 258], [1005, 284], [1028, 296], [1040, 310], [1040, 376],
+    [1000, 358], [910, 319], [882, 300]],
+  topBlock: [[1042, 302], [1195, 360], [1206, 376], [1206, 418], [1130, 418], [1042, 384]],
+  fin: [[1199, 362], [1214, 358], [1242, 404], [1242, 418], [1226, 418]],
+  rail: [[1225, 418], [1225, 394], [1245, 392], [1250, 385], [1288, 385], [1293, 392], [1312, 392],
+    [1317, 385], [1355, 385], [1360, 392], [1390, 392], [1395, 385], [1437, 385], [1442, 392], [1468, 392],
+    [1473, 385], [1512, 385], [1517, 392], [1535, 394], [1556, 418]],
+  lever: [[1030, 326], [1060, 342]],
+
+  // Can clamp lever (one side), hinged at `hinge`
+  clampArm: [[306, 264], [430, 153], [482, 155], [505, 144], [518, 135], [525, 142], [514, 154], [490, 174],
+    [446, 177], [330, 288]],
+  hinge: [316, 274],
+
+  // Round details
+  button: [954, 592],
+  led: [1087, 352],
+  slotKnob: [1122, 466],
+  hazard: [1062, 488],
+
+  // Can axis: rear-end centre and direction (y down), tilted ~19.5 degrees
+  canOrigin: [420, 270],
+  canDir: [0.943, 0.334],
+
+  // Barrel centrelines
+  muzzleY: 498,
+  barrelY: 635,
+};
+</script>
+<script>
+// Procedural canvas painting: blueprint-space surface masks, tiling detail maps,
+// the receiver screen, stickers, and drawing helpers shared with the can labels.
+(function () {
+  const BW = 1858, BH = 1060;
+
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function canvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  }
+
+  function poly(c, pts) {
+    c.beginPath();
+    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
+    c.fill();
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  function blob(c, x, y, r, R, jag = 0.4, n = 16) {
+    c.beginPath();
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const rr = r * (1 - jag / 2 + jag * R());
+      const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr;
+      i ? c.lineTo(px, py) : c.moveTo(px, py);
+    }
+    c.closePath();
+    c.fill();
+  }
+
+  // Draw something twice so it wraps cleanly across the u=0/1 seam of a cylinder
+  function wrap(W, fn) { fn(0); fn(W); }
+
+  // Worn-metal scratches on a can label
+  function scuffs(c, W, H, color, count, seed) {
+    const R = rng(seed);
+    c.save();
+    c.fillStyle = color;
+    for (let i = 0; i < count; i++) {
+      const edge = R() < 0.6;
+      const x = R() * W, y = edge ? (R() < 0.5 ? 20 + R() * 120 : H - 20 - R() * 120) : R() * H;
+      const a = R() * Math.PI, len = 10 + R() * 40;
+      c.save();
+      c.translate(x, y);
+      c.rotate(a);
+      for (let k = 0; k < 4; k++) {
+        c.beginPath();
+        c.moveTo(-len / 2 + R() * 6, (R() - 0.5) * 4);
+        c.lineTo(len / 2 - R() * 6, (R() - 0.5) * 6);
+        c.lineTo(len / 2 - R() * 10, 2 + R() * 3);
+        c.closePath();
+        c.fill();
+        c.rotate((R() - 0.5) * 1.4);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // ---------- blueprint-space surface maps ----------
+
+  // Splatter anchors: [x, y, size, direction in degrees] in blueprint px
+  const SPLATS = [
+    [448, 712, 20, 115], [430, 772, 16, 150], [452, 840, 12, 200], [340, 852, 14, 160], [276, 812, 10, 210],
+    [395, 868, 9, 180], [560, 868, 8, 190], [760, 866, 10, 170], [826, 930, 8, 200], [700, 878, 6, 160],
+    [990, 902, 7, 180], [1030, 850, 5, 90],
+    [1556, 424, 13, 200], [1572, 470, 8, 160], [1592, 560, 15, 130], [1612, 598, 11, 150], [1540, 600, 7, 180],
+    [1655, 448, 26, 20], [1705, 520, 24, 340], [1622, 545, 15, 230], [1720, 470, 18, 300], [1660, 515, 10, 90],
+    [1668, 640, 20, 20], [1695, 612, 17, 330], [1605, 680, 9, 200], [1690, 670, 12, 60],
+    [988, 525, 6, 120], [470, 470, 6, 90], [1240, 600, 5, 200], [1080, 690, 6, 180],
+  ];
+
+  function surfaceMask() {
+    const W = 2048, H = 1168;
+    const layer = () => {
+      const cv = canvas(W, H), c = cv.getContext('2d');
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, W, H);
+      c.scale(W / BW, H / BH);
+      c.fillStyle = '#fff';
+      c.strokeStyle = '#fff';
+      return { cv, c };
+    };
+
+    // R: chipped finish exposing bare metal, clustered around handling points
+    const r = layer(), R = rng(11);
+    SPLATS.forEach(([x, y, s]) => {
+      for (let i = 0; i < s * 1.4; i++) {
+        const a = R() * Math.PI * 2, d = s * 2.2 * Math.sqrt(R());
+        blob(r.c, x + Math.cos(a) * d, y + Math.sin(a) * d, 0.4 + R() * R() * 1.8, R, 0.7, 8);
+      }
+    });
+
+    // G: restrained livery, one stock band and a double barrel ring
+    const g = layer();
+    poly(g.c, [[170, 330], [194, 330], [186, 556], [162, 556]]);
+    g.c.fillRect(1500, 578, 16, 116);
+    g.c.fillRect(1522, 578, 5, 116);
+
+    // B: panel grooves, screw heads, hood serrations
+    const b = layer();
+    const line = (pts, w) => {
+      b.c.lineWidth = w;
+      b.c.beginPath();
+      pts.forEach(([x, y], i) => (i ? b.c.lineTo(x, y) : b.c.moveTo(x, y)));
+      b.c.stroke();
+    };
+    line([[318, 522], [440, 527], [458, 546]], 2.4);
+    line([[318, 527], [440, 532]], 1.2);
+    line([[484, 836], [776, 836]], 2.6);
+    line([[484, 842], [776, 842]], 1.4);
+    for (let i = 0; i < 5; i++) line([[903 + i * 4, 258 + i * 1.5], [897 + i * 4, 300 + i * 1.5]], 1.6);
+    line([[895, 252], [884, 300]], 1.8);
+    line([[1400, 606], [1608, 606]], 1.6);
+    const screws = [[128, 584], [440, 594], [222, 776], [446, 776], [1002, 418], [1012, 526], [1238, 426],
+      [1560, 590], [934, 572], [1300, 568], [1060, 320], [1180, 404]];
+    for (const [x, y] of screws) {
+      b.c.lineWidth = 2;
+      b.c.beginPath(); b.c.arc(x, y, 5, 0, Math.PI * 2); b.c.stroke();
+      b.c.globalAlpha = 0.55;
+      b.c.beginPath(); b.c.arc(x, y, 3.2, 0, Math.PI * 2); b.c.fill();
+      b.c.globalAlpha = 1;
+    }
+
+    const out = canvas(W, H), o = out.getContext('2d');
+    const img = o.createImageData(W, H);
+    const dr = r.c.getImageData(0, 0, W, H).data;
+    const dg = g.c.getImageData(0, 0, W, H).data;
+    const db = b.c.getImageData(0, 0, W, H).data;
+    for (let i = 0; i < img.data.length; i += 4) {
+      img.data[i] = dr[i];
+      img.data[i + 1] = dg[i];
+      img.data[i + 2] = db[i];
+      img.data[i + 3] = 255;
+    }
+    o.putImageData(img, 0, 0);
+    return out;
+  }
+
+  // Multiplicative grime: smudges, speckles, fine scratches, darker underside
+  function grime() {
+    const W = 2048, H = 1168, cv = canvas(W, H), c = cv.getContext('2d'), R = rng(5);
+    c.fillStyle = '#f4f4f4';
+    c.fillRect(0, 0, W, H);
+    const under = c.createLinearGradient(0, 0, 0, H);
+    under.addColorStop(0, 'rgba(0,0,0,0)');
+    under.addColorStop(1, 'rgba(40,30,20,0.10)');
+    c.fillStyle = under;
+    c.fillRect(0, 0, W, H);
+    for (let i = 0; i < 420; i++) {
+      const x = R() * W, y = R() * H, rad = 12 + R() * 70;
+      const gr = c.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, `rgba(60,52,44,${0.03 + R() * 0.06})`);
+      gr.addColorStop(1, 'rgba(60,52,44,0)');
+      c.fillStyle = gr;
+      c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    for (let i = 0; i < 9000; i++) {
+      c.fillStyle = `rgba(30,25,20,${0.05 + R() * 0.18})`;
+      const s = 0.6 + R() * 1.6;
+      c.fillRect(R() * W, R() * H, s, s);
+    }
+    for (let i = 0; i < 700; i++) {
+      const x = R() * W, y = R() * H, a = R() * Math.PI, len = 4 + R() * 26;
+      c.strokeStyle = R() < 0.5 ? `rgba(255,255,255,${0.2 + R() * 0.3})` : `rgba(20,16,12,${0.08 + R() * 0.12})`;
+      c.lineWidth = 0.6 + R() * 0.8;
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+      c.stroke();
+    }
+    return cv;
+  }
+
+  // Walnut grain running along the grip's long axis
+  function wood() {
+    const W = 2048, H = 1168, cv = canvas(W, H), c = cv.getContext('2d'), R = rng(23);
+    c.fillStyle = '#7a4524';
+    c.fillRect(0, 0, W, H);
+    c.save();
+    c.translate(W * 0.52, H * 0.7);
+    c.rotate(-1.06);
+    for (let i = 0; i < 520; i++) {
+      const y = (R() - 0.5) * 2400, amp = 2 + R() * 9, freq = 0.004 + R() * 0.01, ph = R() * 6;
+      c.strokeStyle = R() < 0.6 ? `rgba(58,28,12,${0.15 + R() * 0.35})` : `rgba(160,98,52,${0.12 + R() * 0.22})`;
+      c.lineWidth = 0.8 + R() * 3.2;
+      c.beginPath();
+      for (let x = -1600; x <= 1600; x += 24) {
+        const yy = y + Math.sin(x * freq + ph) * amp + Math.sin(x * 0.0013 + ph) * 18;
+        x === -1600 ? c.moveTo(x, yy) : c.lineTo(x, yy);
+      }
+      c.stroke();
+    }
+    for (let i = 0; i < 6; i++) {
+      c.strokeStyle = 'rgba(50,24,10,0.35)';
+      c.lineWidth = 2;
+      const x = (R() - 0.5) * 1400, y = (R() - 0.5) * 800;
+      for (let k = 1; k < 5; k++) {
+        c.beginPath();
+        c.ellipse(x, y, 10 * k, 4 * k, 0, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+    c.restore();
+    return cv;
+  }
+
+  // Fine bead-blast speckle used as a bump map
+  function grain() {
+    const S = 128, cv = canvas(S, S), c = cv.getContext('2d'), R = rng(14);
+    c.fillStyle = '#808080';
+    c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 9000; i++) {
+      const v = (R() * 255) | 0;
+      c.fillStyle = `rgba(${v},${v},${v},0.4)`;
+      c.fillRect((R() * S) | 0, (R() * S) | 0, 1, 1);
+    }
+    return cv;
+  }
+
+  // Stippled rubber tile used as a bump map
+  function rubber() {
+    const S = 128, cv = canvas(S, S), c = cv.getContext('2d'), R = rng(3);
+    c.fillStyle = '#808080';
+    c.fillRect(0, 0, S, S);
+    for (let i = 0; i < 1400; i++) {
+      const v = (R() * 255) | 0;
+      c.fillStyle = `rgba(${v},${v},${v},0.5)`;
+      c.beginPath();
+      c.arc(R() * S, R() * S, 0.6 + R() * 1.6, 0, Math.PI * 2);
+      c.fill();
+    }
+    return cv;
+  }
+
+  // Fizz texture scrolled behind the collar windows
+  function fizz() {
+    const S = 256, cv = canvas(S, S), c = cv.getContext('2d'), R = rng(9);
+    const g = c.createLinearGradient(0, 0, S, 0);
+    g.addColorStop(0, '#9a9a9a');
+    g.addColorStop(0.5, '#ffffff');
+    g.addColorStop(1, '#9a9a9a');
+    c.fillStyle = g;
+    c.fillRect(0, 0, S, S);
+    c.strokeStyle = 'rgba(255,255,255,0.9)';
+    for (let i = 0; i < 70; i++) {
+      const r = 2 + R() * 9, x = R() * S, y = R() * S;
+      c.lineWidth = 1 + r * 0.2;
+      for (const dy of [0, S, -S]) {
+        c.beginPath();
+        c.arc(x, y + dy, r, 0, Math.PI * 2);
+        c.stroke();
+      }
+    }
+    c.fillStyle = 'rgba(0,0,0,0.08)';
+    for (let x = 0; x < S; x += 6) c.fillRect(x, 0, 2, S);
+    return cv;
+  }
+
+  // ---------- receiver screen ----------
+
+  function drawScreen(cv, skin, level, noise, seed) {
+    const c = cv.getContext('2d'), W = cv.width, H = cv.height, M = 34;
+    const fg = skin.colors.screenFg;
+    const label = (s, x, y, font, align, alpha) => {
+      c.globalAlpha = alpha; c.font = font; c.textAlign = align; c.fillText(s, x, y);
+    };
+    c.save();
+    c.fillStyle = skin.colors.screenBg;
+    c.fillRect(0, 0, W, H);
+    c.fillStyle = fg;
+    label('DG-2', M, 58, '500 30px "IBM Plex Mono", monospace', 'left', 0.62);
+    label(noise ? 'CYCLING' : 'READY', W - M, 58, '500 30px "IBM Plex Mono", monospace', 'right', 0.95);
+    c.globalAlpha = 0.24;
+    c.fillRect(M, 76, W - M * 2, 2);
+
+    const n = 14, gap = 6, bw = (W - M * 2 - gap * (n - 1)) / n, lit = Math.round(level * n);
+    for (let i = 0; i < n; i++) {
+      c.globalAlpha = i < lit ? 0.95 : 0.13;
+      c.fillRect(M + i * (bw + gap), 94, bw, 42);
+    }
+    if (level > 0.02) {
+      // Centred so the chamfered corner clears the text on both sides of the receiver
+      label(skin.name.toUpperCase(), W / 2, 252, '600 112px "Barlow Condensed", sans-serif', 'center', 0.95);
+      label(`330 ML  ${skin.spec[3][1]}`, W / 2, 304, '400 28px "IBM Plex Mono", monospace', 'center', 0.62);
+    }
+    if (noise > 0) {
+      const R = rng(seed | 0);
+      c.globalAlpha = 0.3;
+      for (let i = 0; i < 40; i++) c.fillRect(R() * W, 140 + R() * (H - 140), 8 + R() * 60, 2);
+    }
+    c.restore();
+  }
+
+  // Anodised data plate
+  function dataPlate() {
+    const cv = canvas(448, 256), c = cv.getContext('2d');
+    c.fillStyle = '#17181a';
+    roundRect(c, 3, 3, 442, 250, 8);
+    c.fill();
+    c.strokeStyle = 'rgba(216,212,202,0.45)';
+    c.lineWidth = 2;
+    roundRect(c, 14, 14, 420, 228, 4);
+    c.stroke();
+    c.fillStyle = '#787a7c';
+    for (const [x, y] of [[32, 32], [416, 32], [32, 224], [416, 224]]) {
+      c.beginPath(); c.arc(x, y, 7, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#d8d4ca';
+    c.textBaseline = 'middle';
+    c.font = '700 66px "Barlow Condensed", sans-serif';
+    c.fillText('DG-2', 58, 76);
+    c.font = '500 25px "IBM Plex Mono", monospace';
+    [['MODEL', 'MK II'], ['SERIAL', '004417'], ['WORKING', '2.4 BAR']].forEach(([k, v], i) => {
+      const y = 136 + i * 32;
+      c.textAlign = 'left'; c.fillText(k, 58, y);
+      c.textAlign = 'right'; c.fillText(v, 390, y);
+    });
+    return cv;
+  }
+
+  // Weathered caution label
+  function caution() {
+    const cv = canvas(448, 256), c = cv.getContext('2d');
+    c.fillStyle = '#d7d2c6';
+    roundRect(c, 3, 3, 442, 250, 6);
+    c.fill();
+    c.fillStyle = '#b98b1f';
+    c.fillRect(3, 14, 442, 62);
+    c.fillStyle = '#181818';
+    c.textBaseline = 'middle';
+    c.font = '700 54px "Barlow Condensed", sans-serif';
+    c.fillText('CAUTION', 26, 47);
+    c.font = '500 25px "IBM Plex Mono", monospace';
+    ['PRESSURISED CONTENTS.', 'KEEP MUZZLE CLEAR OF', 'FACE. SERVE CHILLED.'].forEach((l, i) => c.fillText(l, 26, 114 + i * 37));
+    c.fillRect(26, 224, 200, 4);
+    return cv;
+  }
+
+  // Laser-etched marking: pale mark with a dark lower edge, legible on any finish
+  function etch(str, w, h) {
+    const cv = canvas(w, h), c = cv.getContext('2d');
+    c.font = `500 ${Math.round(h * 0.62)}px "IBM Plex Mono", monospace`;
+    c.textBaseline = 'middle';
+    if ('letterSpacing' in c) c.letterSpacing = '4px';
+    c.fillStyle = 'rgba(0,0,0,0.6)';
+    c.fillText(str, 4, h / 2 + 2);
+    c.fillStyle = 'rgba(228,225,215,0.74)';
+    c.fillText(str, 4, h / 2);
+    return cv;
+  }
+
+  window.PAINT = {
+    rng, canvas, poly, roundRect, blob, wrap, scuffs,
+    surfaceMask, grime, wood, grain, rubber, fizz, drawScreen, dataPlate, caution, etch,
+  };
+})();
+</script>
+<script>
+// Drink skins: gun palette, surface finish, HUD data, and the can label painter.
+// Labels are painted on a 2048 x 1024 canvas wrapped around the can: x runs around the
+// circumference (x = 1024 faces the viewer on the gun's left side), y runs along the can
+// with the top edge at the can's rear (clamp end).
+(function () {
+  const P = window.PAINT;
+  const SANS = '"Barlow Condensed", "Arial Narrow", sans-serif';
+  const MONO = '"IBM Plex Mono", monospace';
+  const SERIF = '"Fraunces", Georgia, serif';
+  const ROMAN = '"Cinzel", "Times New Roman", serif';
+
+  function text(c, str, x, y, font, fill, spacing, align = 'center') {
+    c.save();
+    c.font = font;
+    c.textAlign = align;
+    c.textBaseline = 'middle';
+    if (spacing && 'letterSpacing' in c) c.letterSpacing = spacing;
+    c.fillStyle = fill;
+    c.fillText(str, x, y);
+    c.restore();
+  }
+
+  function circle(c, x, y, r) {
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+  }
+
+  function base(c, W, H, top, bottom) {
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+  }
+
+  // Bare aluminium at both ends and a thin printed keyline
+  function trim(c, W, H, line) {
+    c.fillStyle = '#b4b7b9'; c.fillRect(0, 0, W, 14); c.fillRect(0, H - 14, W, 14);
+    c.fillStyle = line; c.fillRect(0, 34, W, 3); c.fillRect(0, H - 37, W, 3);
+  }
+
+  // Cross-section of a citrus fruit: rind, pith, segments with radial juice vesicles
+  function citrus(c, x, y, r, rind, pith, core, edge, seed) {
+    const R = P.rng(seed), n = 10, inner = r * 0.87;
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = rind; circle(c, 0, 0, r); c.fill();
+    c.fillStyle = pith; circle(c, 0, 0, r * 0.93); c.fill();
+    for (let i = 0; i < n; i++) {
+      c.save();
+      c.rotate((i / n) * Math.PI * 2);
+      const h = (Math.PI / n) * 0.86;
+      c.beginPath();
+      c.moveTo(r * 0.08, 0);
+      c.arc(0, 0, inner, -h, h);
+      c.closePath();
+      const g = c.createRadialGradient(0, 0, r * 0.1, 0, 0, inner);
+      g.addColorStop(0, core); g.addColorStop(1, edge);
+      c.fillStyle = g;
+      c.fill();
+      c.clip();
+      c.lineWidth = Math.max(1, r * 0.007);
+      for (let k = 0; k < 70; k++) {
+        const a = (R() - 0.5) * 2 * h, d = inner * (0.2 + 0.8 * R()), len = r * (0.05 + R() * 0.08);
+        c.strokeStyle = R() < 0.6 ? 'rgba(255,255,255,0.2)' : 'rgba(120,40,0,0.14)';
+        c.beginPath();
+        c.moveTo(Math.cos(a) * d, Math.sin(a) * d);
+        c.lineTo(Math.cos(a) * (d + len), Math.sin(a) * (d + len));
+        c.stroke();
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // Regulatory side panels: ingredients and barcode on one flank, nutrition table on the other
+  function legal(c, H, { ink, ingredients, kcal, sugar, code }) {
+    ingredients.forEach((l, i) => text(c, l, 372, 270 + i * 34, `500 24px ${MONO}`, ink, 0, 'left'));
+    c.fillStyle = '#f2f0ea'; c.fillRect(372, 620, 300, 170);
+    const R = P.rng(code);
+    c.fillStyle = '#111';
+    for (let x = 392; x < 652;) {
+      const w = 2 + ((R() * 4) | 0) * 2;
+      c.fillRect(x, 640, w, 112);
+      x += w + 2 + ((R() * 3) | 0) * 2;
+    }
+    text(c, `5 ${code}018 ${code * 7 + 10000}`, 522, 770, `500 19px ${MONO}`, '#111', '3px');
+
+    const x = 1460, w = 340, rows = [['Energy', kcal], ['Fat', '0 g'], ['Carbohydrate', sugar], ['of which sugars', sugar], ['Protein', '0 g'], ['Salt', '0.01 g']];
+    c.strokeStyle = ink; c.lineWidth = 3; c.strokeRect(x, 250, w, 420);
+    text(c, 'NUTRITION', x + 20, 298, `700 54px ${SANS}`, ink, '3px', 'left');
+    text(c, 'per 100 ml', x + 20, 342, `500 24px ${MONO}`, ink, 0, 'left');
+    rows.forEach(([k, v], i) => {
+      const y = 396 + i * 44;
+      c.fillStyle = ink; c.fillRect(x + 20, y - 24, w - 40, 2);
+      text(c, k, x + 20, y, `500 24px ${MONO}`, ink, 0, 'left');
+      text(c, v, x + w - 20, y, `500 24px ${MONO}`, ink, 0, 'right');
+    });
+    c.strokeStyle = ink; c.lineWidth = 4; circle(c, x + 56, 760, 44); c.stroke();
+    text(c, 'ALU', x + 56, 762, `700 34px ${SANS}`, ink, '1px');
+    text(c, 'Recycle this can', x + 124, 744, `500 22px ${MONO}`, ink, 0, 'left');
+    text(c, '330 ml e', x + 124, 778, `500 22px ${MONO}`, ink, 0, 'left');
+  }
+
+  function fanta(c, W, H) {
+    base(c, W, H, '#dc6d10', '#b94f07');
+    citrus(c, 1024, 1010, 520, '#d9720d', '#f6d99b', '#f8b53a', '#e27d10', 12);
+    text(c, 'Fanta', 1024, 300, `900 290px ${SERIF}`, '#fff3df');
+    text(c, 'SPARKLING ORANGE', 1024, 462, `600 62px ${SANS}`, '#fff3df', '16px');
+    P.wrap(W, (ox) => {
+      citrus(c, ox, 620, 190, '#d9720d', '#f6d99b', '#f8b53a', '#e27d10', 18);
+      text(c, 'Made with', ox, 240, `italic 800 88px ${SERIF}`, '#fff3df');
+      text(c, 'real juice', ox, 340, `italic 800 88px ${SERIF}`, '#fff3df');
+    });
+    trim(c, W, H, '#fff3df');
+    legal(c, H, { ink: '#fff3df', kcal: '32 kcal', sugar: '7.7 g', code: 311, ingredients: ['INGREDIENTS', 'Carbonated water,', 'orange juice from', 'concentrate, sugar,', 'citric acid, natural', 'orange flavouring.'] });
+    P.scuffs(c, W, H, 'rgba(220,225,228,0.55)', 12, 31);
+  }
+
+  function sprite(c, W, H) {
+    base(c, W, H, '#10563b', '#0a3a29');
+    c.save();
+    c.translate(W / 2, H / 2); c.rotate(-0.55); c.fillStyle = 'rgba(232,240,190,0.05)';
+    for (let i = -80; i <= 80; i++) c.fillRect(-1800, i * 18, 3600, 2);
+    c.restore();
+    citrus(c, 830, 790, 225, '#a7b52a', '#eef0bd', '#d9e77f', '#a6c23a', 22);
+    citrus(c, 1225, 815, 200, '#e0be27', '#f8efc0', '#f6e989', '#e6c936', 27);
+    text(c, 'Sprite', 1024, 300, `italic 800 290px ${SERIF}`, '#f0f3d0');
+    text(c, 'LEMON & LIME', 1024, 470, `600 62px ${SANS}`, '#d9e77f', '18px');
+    P.wrap(W, (ox) => {
+      text(c, 'CLEAR', ox, 340, `700 150px ${SANS}`, '#f0f3d0', '12px');
+      text(c, 'CRISP', ox, 500, `700 150px ${SANS}`, '#d9e77f', '12px');
+      text(c, 'COLD', ox, 660, `700 150px ${SANS}`, '#f0f3d0', '12px');
+    });
+    trim(c, W, H, '#d9e77f');
+    legal(c, H, { ink: '#f0f3d0', kcal: '40 kcal', sugar: '9.0 g', code: 427, ingredients: ['INGREDIENTS', 'Carbonated water,', 'sugar, citric acid,', 'natural lemon and', 'lime flavourings,', 'sodium citrate.'] });
+    P.scuffs(c, W, H, 'rgba(220,225,228,0.5)', 12, 41);
+  }
+
+  function coke(c, W, H) {
+    base(c, W, H, '#b0141e', '#8a0c15');
+    const wave = (x, ph, amp, y) => y + Math.sin((x / W) * Math.PI * 2 + ph) * amp;
+    c.fillStyle = '#f4efe6';
+    c.beginPath();
+    for (let x = 0; x <= W; x += 16) c.lineTo(x, wave(x, 2.1, 42, 740));
+    for (let x = W; x >= 0; x -= 16) c.lineTo(x, wave(x, 2.6, 30, 790));
+    c.closePath(); c.fill();
+    text(c, 'Coca-Cola', 1024, 430, `270px Playball, "Brush Script MT", cursive`, '#f4efe6');
+    text(c, 'ORIGINAL TASTE', 1024, 640, `600 58px ${SANS}`, '#f4efe6', '16px');
+    text(c, 'CLASSIC FORMULA', 1024, 876, `500 34px ${MONO}`, '#f4efe6', '8px');
+    P.wrap(W, (ox) => {
+      text(c, 'Ice Cold', ox, 400, `190px Playball, cursive`, '#f4efe6');
+      text(c, 'SERVE AT 4 °C', ox, 580, `600 56px ${SANS}`, '#f4efe6', '12px');
+    });
+    trim(c, W, H, '#f4efe6');
+    legal(c, H, { ink: '#f4efe6', kcal: '42 kcal', sugar: '10.6 g', code: 541, ingredients: ['INGREDIENTS', 'Carbonated water,', 'sugar, colour E150d,', 'phosphoric acid,', 'natural flavourings,', 'caffeine.'] });
+    P.scuffs(c, W, H, 'rgba(220,225,228,0.5)', 12, 51);
+  }
+
+  const BULL = [[20, 40], [60, 28], [110, 20], [140, 32], [160, 48], [178, 62], [196, 92], [190, 104], [176, 100],
+    [160, 86], [146, 92], [150, 112], [154, 122], [142, 122], [134, 100], [104, 96], [68, 98], [54, 122], [42, 122],
+    [46, 96], [26, 82], [14, 62], [0, 76], [6, 54]];
+  const HORN = [[156, 50], [168, 28], [190, 18], [178, 34], [168, 56]];
+
+  function bull(c, x, y, s, dir) {
+    c.save();
+    c.translate(x, y); c.scale(s * dir, s); c.translate(-100, -70);
+    P.poly(c, BULL); P.poly(c, HORN);
+    c.restore();
+  }
+
+  function redbull(c, W, H) {
+    c.fillStyle = '#17234f'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#bcc1c8'; c.fillRect(620, 0, 808, H);
+    c.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let x = 620; x < 1428; x += 5) c.fillRect(x, 0, 2, H);
+    c.fillStyle = '#c89a1c'; circle(c, 1024, 360, 145); c.fill();
+    c.fillStyle = '#a81230';
+    bull(c, 876, 390, 1.5, 1);
+    bull(c, 1172, 390, 1.5, -1);
+    text(c, 'Red Bull', 1024, 660, `italic 800 210px ${SANS}`, '#a81230');
+    text(c, 'ENERGY DRINK', 1024, 806, `700 74px ${SANS}`, '#17234f', '14px');
+    P.wrap(W, (ox) => {
+      text(c, 'VITALIZES', ox, 400, `700 104px ${SANS}`, '#bcc1c8', '10px');
+      text(c, 'BODY & MIND', ox, 520, `700 104px ${SANS}`, '#c89a1c', '10px');
+    });
+    trim(c, W, H, '#c89a1c');
+    legal(c, H, { ink: '#d4d8de', kcal: '46 kcal', sugar: '11 g', code: 613, ingredients: ['INGREDIENTS', 'Water, sucrose,', 'glucose, taurine,', 'caffeine, B-group', 'vitamins, colours,', 'flavourings.'] });
+    P.scuffs(c, W, H, 'rgba(225,228,232,0.5)', 12, 61);
+  }
+
+  function claw(c, x0, y0, x1, y1, w, R) {
+    const N = 30, left = [], right = [];
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = x0 + (x1 - x0) * t + Math.sin(t * Math.PI) * 16, y = y0 + (y1 - y0) * t;
+      const hw = (w / 2) * Math.pow(Math.sin(Math.PI * t), 0.55) * (0.82 + 0.36 * R());
+      left.push([x - hw + (R() - 0.5) * 10, y]);
+      right.push([x + hw + (R() - 0.5) * 10, y]);
+    }
+    P.poly(c, left.concat(right.reverse()));
+  }
+
+  function monster(c, W, H) {
+    c.fillStyle = '#111211'; c.fillRect(0, 0, W, H);
+    const R = P.rng(77);
+    for (let i = 0; i < 3500; i++) {
+      c.fillStyle = `rgba(255,255,255,${0.015 + R() * 0.035})`;
+      c.fillRect(R() * W, R() * H, 1 + R() * 2, 1 + R() * 2);
+    }
+    c.fillStyle = '#8bb526';
+    claw(c, 872, 70, 848, 650, 78, R);
+    claw(c, 1028, 130, 1020, 610, 66, R);
+    claw(c, 1182, 70, 1204, 650, 78, R);
+    const t = P.canvas(1100, 240), tc = t.getContext('2d');
+    text(tc, 'MONSTER', 550, 124, `800 220px ${SANS}`, '#e4e4de', '12px');
+    tc.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 700; i++) P.blob(tc, R() * 1100, R() * 240, 1 + R() * 5, R, 0.6, 7);
+    c.drawImage(t, 474, 680);
+    text(c, 'ENERGY', 1024, 930, `600 72px ${SANS}`, '#8bb526', '26px');
+    P.wrap(W, (ox) => {
+      text(c, 'UNLEASH', ox, 410, `800 150px ${SANS}`, '#8bb526', '10px');
+      text(c, 'THE BEAST', ox, 560, `800 150px ${SANS}`, '#e4e4de', '10px');
+    });
+    trim(c, W, H, '#8bb526');
+    legal(c, H, { ink: '#d8d8d2', kcal: '47 kcal', sugar: '11 g', code: 729, ingredients: ['INGREDIENTS', 'Carbonated water,', 'sucrose, glucose,', 'taurine, caffeine,', 'L-carnitine, ginseng', 'root extract.'] });
+    P.scuffs(c, W, H, 'rgba(170,175,170,0.5)', 16, 71);
+  }
+
+  const BAT_HALF = [[0, -28], [9, -50], [15, -29], [26, -24], [58, -44], [104, -66], [150, -72], [140, -46],
+    [146, -22], [124, -28], [116, -4], [96, -14], [86, 12], [66, 0], [52, 26], [30, 10], [18, 36], [6, 24], [0, 44]];
+
+  function bat(c, x, y, s) {
+    const pts = BAT_HALF.concat(BAT_HALF.slice(1, -1).reverse().map(([px, py]) => [-px, py]));
+    c.save();
+    c.translate(x, y); c.scale(s, s);
+    P.poly(c, pts);
+    c.restore();
+  }
+
+  function bacardi(c, W, H) {
+    base(c, W, H, '#191816', '#100f0e');
+    c.fillStyle = '#e9e1cf'; c.fillRect(640, 90, 768, 844);
+    c.strokeStyle = '#9e7d36'; c.lineWidth = 6; c.strokeRect(662, 112, 724, 800);
+    c.lineWidth = 2; c.strokeRect(676, 126, 696, 772);
+    c.fillStyle = '#7c1a1d'; circle(c, 1024, 320, 150); c.fill();
+    c.strokeStyle = '#9e7d36'; c.lineWidth = 8; c.stroke();
+    c.fillStyle = '#17120e'; bat(c, 1024, 326, 0.9);
+    text(c, 'BACARDÍ', 1024, 590, `700 138px ${ROMAN}`, '#17120e');
+    text(c, 'CARTA BLANCA', 1024, 712, `500 52px ${ROMAN}`, '#7c1a1d', '10px');
+    c.fillStyle = '#9e7d36'; c.fillRect(884, 766, 280, 3);
+    text(c, 'SUPERIOR WHITE RUM', 1024, 820, `500 38px ${ROMAN}`, '#17120e', '7px');
+    P.wrap(W, (ox) => {
+      c.fillStyle = '#9e7d36'; bat(c, ox, 340, 0.8);
+      text(c, 'EST. 1862', ox, 500, `700 76px ${ROMAN}`, '#b8964e', '8px');
+      text(c, 'SANTIAGO DE CUBA', ox, 590, `500 34px ${ROMAN}`, '#e9e1cf', '8px');
+    });
+    trim(c, W, H, '#9e7d36');
+    legal(c, H, { ink: '#d8cfba', kcal: '231 kcal', sugar: '0 g', code: 853, ingredients: ['INGREDIENTS', 'White rum, water.', '', '37.5% alc./vol.', 'Please enjoy', 'responsibly.'] });
+    P.scuffs(c, W, H, 'rgba(200,190,160,0.45)', 12, 81);
+  }
+
+  const WEAR = '#5e6062';
+
+  window.SKINS = [
+    {
+      id: 'fanta', name: 'Fanta', flavor: 'Sparkling orange', ui: '#e08a3c',
+      spec: [['Volume', '330 ml'], ['Carbonation', '2.8 vol'], ['Sugar', '7.7 g/100'], ['Serve', '4 °C']],
+      colors: {
+        shell: '#94481c', frame: '#2c2e30', frameInset: '#202224', grip: '#1f2022', gripInset: '#151618',
+        dark: '#27292b', black: '#121315', accent: '#77797b', clamp: '#6c3518', muzzle: '#35373a', bore: '#141414',
+        lid: '#b4b8bb', liquid: '#c8690f', led: '#d98a2c', splat: WEAR, stripe: '#d8d0bf',
+        rimA: '#e4c6a6', rimB: '#a7b4c8', bg: '#3b3633', screenBg: '#0d0f0e', screenFg: '#e8a24e',
+      },
+      finish: { shellMetal: 0, shellRough: 0.66, accentMetal: 0.9, muzzleMetal: 0.75 },
+      label: fanta,
+    },
+    {
+      id: 'sprite', name: 'Sprite', flavor: 'Lemon & lime', ui: '#a9c15c',
+      spec: [['Volume', '330 ml'], ['Carbonation', '3.1 vol'], ['Sugar', '9.0 g/100'], ['Serve', '3 °C']],
+      colors: {
+        shell: '#4c6650', frame: '#2a2e2b', frameInset: '#1e2220', grip: '#1d211e', gripInset: '#131614',
+        dark: '#262b28', black: '#101311', accent: '#777a76', clamp: '#333f35', muzzle: '#333733', bore: '#121412',
+        lid: '#b6bbb7', liquid: '#b7c56b', led: '#b9d05c', splat: WEAR, stripe: '#cdd0b0',
+        rimA: '#d7dfba', rimB: '#a7c2bd', bg: '#343a36', screenBg: '#0c0f0d', screenFg: '#bdd46a',
+      },
+      finish: { shellMetal: 0, shellRough: 0.7, accentMetal: 0.9, muzzleMetal: 0.75 },
+      label: sprite,
+    },
+    {
+      id: 'coke', name: 'Coke', flavor: 'Original taste', ui: '#d65a5f',
+      spec: [['Volume', '330 ml'], ['Carbonation', '3.7 vol'], ['Caffeine', '10 mg/100'], ['Serve', '4 °C']],
+      colors: {
+        shell: '#6d1a20', frame: '#2d2827', frameInset: '#201c1b', grip: '#211c1a', gripInset: '#161210',
+        dark: '#292423', black: '#120f0f', accent: '#7c7b79', clamp: '#4b1419', muzzle: '#383635', bore: '#120d0c',
+        lid: '#b5b5b4', liquid: '#3c1609', led: '#d1403f', splat: WEAR, stripe: '#d9d2c5',
+        rimA: '#e6c0b6', rimB: '#b9b0b4', bg: '#3b3231', screenBg: '#0f0c0c', screenFg: '#ec6b62',
+      },
+      finish: { shellMetal: 0, shellRough: 0.62, accentMetal: 0.9, muzzleMetal: 0.75 },
+      label: coke,
+    },
+    {
+      id: 'redbull', name: 'Red Bull', flavor: 'Energy drink', ui: '#8ea3d6',
+      spec: [['Volume', '330 ml'], ['Caffeine', '32 mg/100'], ['Taurine', '400 mg/100'], ['Serve', '5 °C']],
+      colors: {
+        shell: '#797e84', frame: '#1e2640', frameInset: '#151b2f', grip: '#171c2c', gripInset: '#0f1320',
+        dark: '#222a42', black: '#0f1219', accent: '#8d2230', clamp: '#a8872d', muzzle: '#30343c', bore: '#10131a',
+        lid: '#b6babf', liquid: '#b98d1c', led: '#d5a72e', splat: '#b2b5b8', stripe: '#a8872d',
+        rimA: '#dac9a8', rimB: '#9db0d6', bg: '#31353f', screenBg: '#0b0e14', screenFg: '#e3b64a',
+      },
+      finish: { shellMetal: 0.8, shellRough: 0.58, accentMetal: 0, muzzleMetal: 0.75 },
+      label: redbull,
+    },
+    {
+      id: 'monster', name: 'Monster', flavor: 'Energy drink', ui: '#9dbf3d',
+      spec: [['Volume', '330 ml'], ['Caffeine', '32 mg/100'], ['Taurine', '400 mg/100'], ['Serve', '5 °C']],
+      colors: {
+        shell: '#232523', frame: '#2d302c', frameInset: '#1d1f1c', grip: '#161716', gripInset: '#0e0f0e',
+        dark: '#262825', black: '#0e0f0e', accent: '#6f8a2a', clamp: '#5f7526', muzzle: '#2c2e2b', bore: '#0e0f0d',
+        lid: '#92968f', liquid: '#7c9c2a', led: '#9bc438', splat: WEAR, stripe: '#6f8a2a',
+        rimA: '#ccd8ab', rimB: '#a2bfa8', bg: '#2e312c', screenBg: '#0a0c09', screenFg: '#a6cf45',
+      },
+      finish: { shellMetal: 0, shellRough: 0.76, accentMetal: 0, muzzleMetal: 0.7 },
+      label: monster,
+    },
+    {
+      id: 'bacardi', name: 'Bacardi', flavor: 'Carta Blanca', ui: '#c6a15a',
+      spec: [['Volume', '330 ml'], ['Strength', '37.5 % abv'], ['Origin', 'Puerto Rico'], ['Serve', '6 °C']],
+      colors: {
+        shell: '#b9ad94', frame: '#26221e', frameInset: '#1a1714', grip: '#c7bbac', gripInset: '#8d6443',
+        dark: '#29241f', black: '#110f0d', accent: '#94763a', clamp: '#94763a', muzzle: '#94763a', bore: '#120d09',
+        lid: '#b8ab89', liquid: '#b97a22', led: '#d99c43', splat: '#d2c198', stripe: '#6d1b1e',
+        rimA: '#e2c79d', rimB: '#c4b0a2', bg: '#39332b', screenBg: '#0f0c09', screenFg: '#d9ae5b',
+      },
+      finish: { shellMetal: 0, shellRough: 0.6, accentMetal: 1, muzzleMetal: 1 },
+      wood: true,
+      label: bacardi,
+    },
+  ];
+})();
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+const BP = window.BLUEPRINT, P = window.PAINT, SKINS = window.SKINS;
+const query = new URLSearchParams(location.search);
+const SIDE = query.get('view') === 'side';           // orthographic view aligned 1:1 with the blueprint
+const STILL = SIDE || query.has('still');
+if (SIDE) document.body.classList.add('side');
+
+// Blueprint px -> world units (100 px per unit, px (900, 500) at the origin)
+const X = (px) => (px - 900) / 100;
+const Y = (py) => (500 - py) / 100;
+const [BW, BH] = BP.size;
+
+await Promise.race([
+  Promise.all(['900 100px "Fraunces"', 'italic 800 100px "Fraunces"', '500 50px "Barlow Condensed"', '600 50px "Barlow Condensed"',
+    '700 50px "Barlow Condensed"', '800 50px "Barlow Condensed"', 'italic 800 50px "Barlow Condensed"', '700 100px "Cinzel"', '500 50px "Cinzel"',
+    '500 30px "IBM Plex Mono"', '400 30px "IBM Plex Mono"', '100px "Playball"'].map((f) => document.fonts.load(f))),
+  new Promise((r) => setTimeout(r, 3000)),
+]).catch(() => {});
+
+// ---------- renderer, scene, camera ----------
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.95;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+// Softboxes in a dark room: broad, soft highlights instead of a bright, busy reflection
+function studio() {
+  const s = new THREE.Scene();
+  s.background = new THREE.Color(0.035, 0.036, 0.04);
+  const box = (w, h, i, p) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(i, i, i * 0.97), side: THREE.DoubleSide }));
+    m.position.set(...p);
+    m.lookAt(0, 0, 0);
+    s.add(m);
+  };
+  box(16, 9, 5, [0, 12, 3]);
+  box(5, 14, 3, [-12, 1, 6]);
+  box(4, 14, 1.8, [12, 2, -4]);
+  box(26, 26, 0.18, [0, -11, 0]);
+  return s;
+}
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#222');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(studio(), 0.03).texture;
+scene.environmentIntensity = 0.75;
+
+const camera = SIDE
+  ? new THREE.OrthographicCamera(X(0), X(BW), Y(0), Y(BH), 0.1, 100)
+  : new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+scene.add(camera);
+
+// Seamless paper backdrop, tinted per drink
+let backdrop = null;
+if (!SIDE) {
+  const cv = P.canvas(1024, 512), c = cv.getContext('2d');
+  const g = c.createRadialGradient(512, 225, 30, 512, 225, 640);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#747474'); g.addColorStop(1, '#202020');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 1024, 512);
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  backdrop = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, depthWrite: false }));
+  backdrop.position.z = -150;
+  backdrop.renderOrder = -1;
+  camera.add(backdrop);
+}
+
+// Lights ride with the camera: one soft key that casts shadows, restrained neutral rims.
+scene.add(new THREE.HemisphereLight('#f4f1ea', '#1a1a1a', 0.3));
+const key = new THREE.DirectionalLight('#fff6ea', 2.3);
+const fill = new THREE.DirectionalLight('#d6deea', 0.35);
+const rimA = new THREE.DirectionalLight('#ffffff', 1.3);
+const rimB = new THREE.DirectionalLight('#ffffff', 0.9);
+const under = new THREE.DirectionalLight('#ffffff', 0.25);
+key.position.set(8, 11, 6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -11, right: 11, top: 8, bottom: -8, near: 1, far: 140 });
+key.shadow.bias = -0.0004;
+key.shadow.normalBias = 0.025;
+key.shadow.radius = 5;
+fill.position.set(-14, 0, 0);
+rimA.position.set(-14, 10, -40);
+rimB.position.set(16, -6, -40);
+under.position.set(0, -16, -34);
+camera.add(key, fill, rimA, rimB, under);
+
+// ---------- textures ----------
+
+const aniso = renderer.capabilities.getMaxAnisotropy();
+function tex(cv, srgb, repeat) {
+  const t = new THREE.CanvasTexture(cv);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = aniso;
+  if (repeat) {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeat[0], repeat[1]);
+  }
+  return t;
+}
+const maskTex = tex(P.surfaceMask(), false);
+const grimeTex = tex(P.grime(), true);
+const woodTex = tex(P.wood(), true);
+const grainTex = tex(P.grain(), false, [150, 86]);
+const rubberTex = tex(P.rubber(), false, [60, 34]);
+const fizzTex = tex(P.fizz(), true, [1, 1]);
+
+const labelCanvas = P.canvas(2048, 1024);
+const labelTex = tex(labelCanvas, true);
+const labelCache = new Map();
+function labelFor(skin) {
+  if (!labelCache.has(skin.id)) {
+    const cv = P.canvas(2048, 1024);
+    skin.label(cv.getContext('2d'), cv.width, cv.height);
+    labelCache.set(skin.id, cv);
+  }
+  return labelCache.get(skin.id);
+}
+
+const screenCanvas = P.canvas(512, 340);
+const screenTex = tex(screenCanvas, true);
+
+// ---------- materials ----------
+
+const MASKED = [];
+// Adds blueprint-space livery to a material: R = worn chips to bare metal, G = stripes, B = grooves/screws.
+function masked(mat, splat, stripe, lines) {
+  const u = {
+    uMask: { value: maskTex },
+    uSplat: { value: new THREE.Color() },
+    uStripe: { value: new THREE.Color() },
+    uAmt: { value: new THREE.Vector4(splat, stripe, lines, 0) },
+  };
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D uMask; uniform vec3 uSplat; uniform vec3 uStripe; uniform vec4 uAmt; vec4 gMask;`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        gMask = texture2D(uMask, vMapUv);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uStripe, gMask.g * uAmt.y);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSplat, gMask.r * uAmt.x);
+        diffuseColor.rgb *= 1.0 - gMask.b * uAmt.z;`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+        roughnessFactor = mix(roughnessFactor, 0.42, gMask.r * uAmt.x);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+        metalnessFactor = mix(metalnessFactor, 0.9, gMask.r * uAmt.x);`);
+  };
+  mat.userData.u = u;
+  MASKED.push(mat);
+  return mat;
+}
+
+function phys(o) {
+  return new THREE.MeshPhysicalMaterial(Object.assign({ roughness: 0.62, metalness: 0 }, o));
+}
+
+const M = {
+  shell: masked(phys({ map: grimeTex, bumpMap: grainTex, bumpScale: 0.5 }), 1, 1, 0.85),
+  frame: masked(phys({ map: grimeTex, bumpMap: grainTex, bumpScale: 0.8, roughness: 0.74 }), 1, 0, 0.9),
+  frameInset: phys({ map: grimeTex, bumpMap: rubberTex, bumpScale: 1.2, roughness: 0.82 }),
+  grip: masked(phys({ map: grimeTex, bumpMap: rubberTex, bumpScale: 1.5, roughness: 0.84 }), 0.6, 0, 0),
+  gripInset: phys({ map: grimeTex, bumpMap: rubberTex, bumpScale: 2.2, roughness: 0.9 }),
+  dark: masked(phys({ map: grimeTex, bumpMap: grainTex, bumpScale: 0.7, roughness: 0.72 }), 0.6, 0, 0.6),
+  black: phys({ roughness: 0.72, envMapIntensity: 0.6 }),
+  accent: phys({ map: grimeTex, roughness: 0.48 }),
+  accentDark: phys({ roughness: 0.56 }),
+  clamp: phys({ map: grimeTex, roughness: 0.5 }),
+  clampDark: phys({ roughness: 0.56 }),
+  muzzle: masked(phys({ map: grimeTex, bumpMap: grainTex, bumpScale: 0.35, roughness: 0.5 }), 1, 0, 0),
+  bore: phys({ roughness: 0.8 }),
+  lid: phys({ metalness: 1, roughness: 0.42, side: THREE.DoubleSide }),
+  label: phys({ map: labelTex, roughness: 0.46, metalness: 0.3, clearcoat: 0.25, clearcoatRoughness: 0.4 }),
+  liquid: phys({ map: fizzTex, emissiveMap: fizzTex, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.2 }),
+  led: new THREE.MeshStandardMaterial({ color: '#000', emissiveIntensity: 1.4 }),
+  screen: new THREE.MeshStandardMaterial({
+    map: screenTex, emissive: '#fff', emissiveMap: screenTex, emissiveIntensity: 0.75, roughness: 0.42,
+  }),
+};
+
+// ---------- geometry helpers ----------
+
+// Closed outline through blueprint points with every corner filleted by r px
+function roundedPath(path, pts, r) {
+  const v = pts.map(([x, y]) => new THREE.Vector2(X(x), Y(y)));
+  const n = v.length, rad = r / 100;
+  for (let i = 0; i < n; i++) {
+    const p0 = v[(i + n - 1) % n], p1 = v[i], p2 = v[(i + 1) % n];
+    const d1 = p0.clone().sub(p1), d2 = p2.clone().sub(p1);
+    const l1 = d1.length(), l2 = d2.length();
+    const k = Math.min(rad, l1 * 0.45, l2 * 0.45);
+    const a = p1.clone().addScaledVector(d1, k / l1), b = p1.clone().addScaledVector(d2, k / l2);
+    i ? path.lineTo(a.x, a.y) : path.moveTo(a.x, a.y);
+    path.quadraticCurveTo(p1.x, p1.y, b.x, b.y);
+  }
+  path.closePath();
+  return path;
+}
+
+function outline(key, r, holes = []) {
+  const s = roundedPath(new THREE.Shape(), BP[key], r);
+  for (const [k, hr] of holes) s.holes.push(roundedPath(new THREE.Path(), BP[k], hr));
+  return s;
+}
+
+function capsule([x0, y0], [x1, y1], r) {
+  const a = new THREE.Vector2(X(x0), Y(y0)), b = new THREE.Vector2(X(x1), Y(y1));
+  const ang = Math.atan2(b.y - a.y, b.x - a.x), rr = r / 100;
+  const s = new THREE.Shape();
+  s.absarc(b.x, b.y, rr, ang - Math.PI / 2, ang + Math.PI / 2, false);
+  s.absarc(a.x, a.y, rr, ang + Math.PI / 2, ang + Math.PI * 1.5, false);
+  s.closePath();
+  return s;
+}
+
+function rrect(x0, y0, x1, y1, r) {
+  const s = new THREE.Shape();
+  s.moveTo(x0 + r, y0);
+  s.lineTo(x1 - r, y0); s.quadraticCurveTo(x1, y0, x1, y0 + r);
+  s.lineTo(x1, y1 - r); s.quadraticCurveTo(x1, y1, x1 - r, y1);
+  s.lineTo(x0 + r, y1); s.quadraticCurveTo(x0, y1, x0, y1 - r);
+  s.lineTo(x0, y0 + r); s.quadraticCurveTo(x0, y0, x0 + r, y0);
+  return s;
+}
+
+function chamferRect(hw, hh, c) {
+  const s = new THREE.Shape();
+  s.moveTo(-hw + c, -hh); s.lineTo(hw - c, -hh); s.lineTo(hw, -hh + c); s.lineTo(hw, hh - c);
+  s.lineTo(hw - c, hh); s.lineTo(-hw + c, hh); s.lineTo(-hw, hh - c); s.lineTo(-hw, -hh + c);
+  s.closePath();
+  return s;
+}
+
+// Extrude centred on z = 0 spanning [-h, h]; the bevel is pulled inward so the silhouette stays exact
+function extrude(shape, h, bevel = 0.04, segs = 3) {
+  const bt = Math.min(bevel, h * 0.45);
+  const g = new THREE.ExtrudeGeometry(shape, {
+    depth: Math.max(0.001, 2 * h - 2 * bt), bevelEnabled: true, bevelThickness: bt,
+    bevelSize: bevel, bevelOffset: -bevel, bevelSegments: segs, curveSegments: 10,
+  });
+  g.translate(0, 0, -(h - bt));
+  return g;
+}
+
+// UVs projected along z onto the blueprint, so every part samples the same livery canvas
+function projectUV(geo, m) {
+  const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2), v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    if (m) v.applyMatrix4(m);
+    uv[i * 2] = (v.x * 100 + 900) / BW;
+    uv[i * 2 + 1] = 1 - (500 - v.y * 100) / BH;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
+function planarUV(geo, x0, y0, x1, y1) {
+  const pos = geo.attributes.position, uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    uv[i * 2] = (pos.getX(i) - x0) / (x1 - x0);
+    uv[i * 2 + 1] = (pos.getY(i) - y0) / (y1 - y0);
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  return geo;
+}
+
+// Lathe around the x axis from [radius, x] pairs
+function xLathe(profile, seg = 48) {
+  const g = new THREE.LatheGeometry(profile.map(([r, x]) => new THREE.Vector2(r, x)), seg);
+  g.rotateZ(-Math.PI / 2);
+  return g;
+}
+
+function zCylinder(r, h, x, y, seg = 36) {
+  const g = new THREE.CylinderGeometry(r, r, 2 * h, seg);
+  g.rotateX(Math.PI / 2);
+  g.translate(x, y, 0);
+  return g;
+}
+
+// ---------- the gun ----------
+
+const gun = new THREE.Group();
+scene.add(gun);
+function add(geo, mat, parent = gun) {
+  const m = new THREE.Mesh(geo, mat);
+  parent.add(m);
+  return m;
+}
+function flat(key, h, mat, { r = 6, bevel = 0.04, holes = [] } = {}) {
+  return add(projectUV(extrude(outline(key, r, holes), h, bevel)), mat);
+}
+
+// Stock and chassis
+flat('stockTop', 0.55, M.shell, { r: 10, bevel: 0.05, holes: [['stockHole', 7]] });
+flat('frame', 0.46, M.frame, { r: 6, bevel: 0.05, holes: [['frameTri1', 10], ['frameTri2', 10]] });
+flat('frameTri1', 0.38, M.frameInset, { r: 10 });
+flat('frameTri2', 0.38, M.frameInset, { r: 10 });
+flat('cradle', 0.42, M.black, { r: 8 });
+
+// Grip
+flat('grip', 0.5, M.grip, { r: 5, bevel: 0.05, holes: [['gripA', 7], ['gripB', 7], ['gripC', 7]] });
+for (const k of ['gripA', 'gripB', 'gripC']) flat(k, 0.42, M.gripInset, { r: 7 });
+
+// Receiver
+flat('lower', 0.54, M.shell, { r: 5, holes: [['guard', 6]] });
+flat('trigger', 0.2, M.accent, { r: 5, bevel: 0.03 });
+flat('upper', 0.64, M.shell, { r: 6, bevel: 0.035, holes: [['screen', 8], ['slot', 6]] });
+flat('recess', 0.5, M.dark, { r: 4 });
+flat('magBlock', 0.44, M.black, { r: 5 });
+add(projectUV(extrude(outline('slot', 6), 0.58, 0.02)), M.black);
+add(zCylinder(0.1, 0.6, X(BP.slotKnob[0]), Y(BP.slotKnob[1])), M.black);
+
+const screenGeo = extrude(outline('screen', 8), 0.585, 0.01);
+planarUV(screenGeo, X(1320), Y(577), X(1527), Y(440));
+// Un-mirror the far face so the display reads correctly from both sides
+for (let i = 0, p = screenGeo.attributes.position, uv = screenGeo.attributes.uv; i < p.count; i++) {
+  if (p.getZ(i) < 0) uv.setX(i, 1 - uv.getX(i));
+}
+add(screenGeo, M.screen);
+
+// Top works
+flat('hood', 0.36, M.shell, { r: 6 });
+flat('topBlock', 0.44, M.dark, { r: 5 });
+flat('fin', 0.4, M.dark, { r: 3, bevel: 0.03 });
+flat('rail', 0.3, M.black, { r: 2, bevel: 0.015 });
+add(projectUV(extrude(capsule(BP.lever[0], BP.lever[1], 8), 0.48, 0.03)), M.black);
+add(zCylinder(0.13, 0.455, X(BP.led[0]), Y(BP.led[1])), M.black);
+add(zCylinder(0.085, 0.47, X(BP.led[0]), Y(BP.led[1])), M.led);
+
+// Red button
+add(zCylinder(0.21, 0.6, X(BP.button[0]), Y(BP.button[1])), M.accent);
+add(zCylinder(0.12, 0.62, X(BP.button[0]), Y(BP.button[1])), M.accentDark);
+
+// Muzzle with flutes and bore
+const muzzleY = Y(BP.muzzleY);
+const muzzleGeo = xLathe([[0.001, 6.66], [0.58, 6.66], [0.62, 6.72], [0.645, 6.8], [0.66, 6.9], [0.66, 8.02],
+  [0.64, 8.13], [0.6, 8.2], [0.54, 8.245], [0.46, 8.258], [0.38, 8.245], [0.35, 8.2], [0.34, 8.08],
+  [0.3, 8.05], [0.001, 8.05]]);
+muzzleGeo.translate(0, muzzleY, 0);
+add(projectUV(muzzleGeo), M.muzzle);
+const fluteGeo = new THREE.CapsuleGeometry(0.055, 0.4, 4, 10).rotateZ(-Math.PI / 2);
+for (const deg of [-80, -40, 0, 40, 80]) {
+  const phi = THREE.MathUtils.degToRad(deg);
+  const f = add(fluteGeo, M.black);
+  f.position.set(7.24, muzzleY + Math.cos(phi) * 0.655, Math.sin(phi) * 0.655);
+  f.rotation.set(phi, 0.35 * Math.sign(deg || 1), 0);
+  f.scale.set(1, 0.45, 1);
+}
+const boreDisc = new THREE.CylinderGeometry(0.34, 0.34, 0.02, 36).rotateZ(-Math.PI / 2);
+add(boreDisc.clone().translate(8.06, muzzleY, 0), M.bore);
+const ringGeo = new THREE.TorusGeometry(0.19, 0.025, 8, 36).rotateY(Math.PI / 2);
+add(ringGeo.clone().translate(8.075, muzzleY, 0), M.black);
+
+// Lower barrel with vents
+const barrelY = Y(BP.barrelY);
+const barrelGeo = xLathe([[0.001, 4.08], [0.46, 4.08], [0.51, 4.13], [0.52, 4.2], [0.52, 7.42], [0.5, 7.48],
+  [0.445, 7.51], [0.44, 7.62], [0.47, 7.64], [0.48, 7.68], [0.48, 7.92], [0.465, 7.965], [0.43, 7.985],
+  [0.33, 7.99], [0.29, 7.97], [0.27, 7.9], [0.001, 7.9]]);
+barrelGeo.translate(0, barrelY, 0);
+add(projectUV(barrelGeo), M.shell);
+add(new THREE.CylinderGeometry(0.27, 0.27, 0.02, 32).rotateZ(-Math.PI / 2).translate(7.91, barrelY, 0), M.bore);
+add(new THREE.TorusGeometry(0.15, 0.02, 8, 32).rotateY(Math.PI / 2).translate(7.92, barrelY, 0), M.black);
+const ventGeo = new THREE.CapsuleGeometry(0.04, 0.3, 4, 8);
+for (const px of [1565, 1590, 1615]) {
+  for (const z of [0.505, -0.505]) {
+    const v = add(ventGeo, M.black);
+    v.position.set(X(px), Y(641), z);
+    v.rotation.z = 0.64;
+    v.scale.set(1, 1, 0.45);
+  }
+}
+
+// Decals: data plate and caution label on the receiver, laser-etched marks on both sides
+function sticker(cv, w, h, x, y, side, z = 0.643) {
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex(cv, true), transparent: true, roughness: 0.68, polygonOffset: true, polygonOffsetFactor: -4,
+  });
+  const m = add(new THREE.PlaneGeometry(w, h), mat);
+  m.position.set(X(x), Y(y), side * z);
+  if (side < 0) m.rotation.y = Math.PI;
+}
+sticker(P.dataPlate(), 0.94, 0.54, BP.hazard[0], BP.hazard[1], 1);
+sticker(P.caution(), 0.94, 0.54, BP.hazard[0], BP.hazard[1], -1);
+for (const side of [1, -1]) {
+  sticker(P.etch('DG-2  SER. 004417', 640, 72), 1.3, 0.146, 1190, 436, side);
+  sticker(P.etch('PRESSURE-FED  330 ML  2.4 BAR', 900, 64), 1.9, 0.135, 580, 856, side, 0.463);
+}
+
+// Can axis: collar, gasket, windows, and the swappable can
+const canAxis = new THREE.Group();
+canAxis.position.set(X(BP.canOrigin[0]), Y(BP.canOrigin[1]), 0);
+canAxis.rotation.z = Math.atan2(-BP.canDir[1], BP.canDir[0]);
+gun.add(canAxis);
+canAxis.updateMatrix();
+
+const collarGeo = new THREE.ExtrudeGeometry(chamferRect(1.15, 1.2, 0.36), {
+  depth: 1.0, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelOffset: -0.05, bevelSegments: 3,
+});
+collarGeo.rotateY(Math.PI / 2).translate(4.55, 0, 0);
+add(projectUV(collarGeo, canAxis.matrix), M.shell, canAxis);
+const gasketGeo = new THREE.ExtrudeGeometry(chamferRect(1.2, 1.26, 0.38), {
+  depth: 0.06, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelOffset: -0.03, bevelSegments: 2,
+});
+gasketGeo.rotateY(Math.PI / 2).translate(5.61, 0, 0);
+add(gasketGeo, M.black, canAxis);
+add(new THREE.CylinderGeometry(0.9, 0.9, 0.24, 48).rotateZ(-Math.PI / 2).translate(4.44, 0, 0), M.dark, canAxis);
+
+const winGeo = planarUV(extrude(rrect(4.8, -0.46, 5.42, 0.5, 0.1), 0.035, 0.012), 4.8, -0.46, 5.42, 0.5);
+const winRimGeo = extrude(rrect(4.75, -0.51, 5.47, 0.55, 0.13), 0.025, 0.01);
+for (const z of [1.155, -1.155]) {
+  add(winRimGeo, M.black, canAxis).position.z = Math.sign(z) * 1.15;
+  add(winGeo, M.liquid, canAxis).position.z = z;
+}
+
+const canMover = new THREE.Group();
+canAxis.add(canMover);
+const labelGeo = new THREE.CylinderGeometry(1.05, 1.05, 3.42, 72, 1, true, -Math.PI, Math.PI * 2);
+labelGeo.rotateZ(Math.PI / 2).translate(2.26, 0, 0);
+add(labelGeo, M.label, canMover);
+add(xLathe([[0.001, 0.1], [0.78, 0.1], [0.83, 0.06], [0.87, 0], [0.92, 0.01], [0.935, 0.06], [0.94, 0.12],
+  [0.99, 0.28], [1.035, 0.45], [1.05, 0.56]], 64), M.lid, canMover);
+add(xLathe([[1.05, 3.96], [1.04, 4.06], [1.0, 4.18], [0.93, 4.3], [0.86, 4.37], [0.8, 4.4], [0.74, 4.38],
+  [0.68, 4.33], [0.3, 4.28], [0.001, 4.27]], 64), M.lid, canMover);
+
+// Clamp lever, hinged behind the can
+const clamp = new THREE.Group();
+clamp.position.set(X(BP.hinge[0]), Y(BP.hinge[1]), 0);
+gun.add(clamp);
+const armGeo = extrude(roundedPath(new THREE.Shape(), BP.clampArm, 4), 0.06, 0.02);
+armGeo.translate(-clamp.position.x, -clamp.position.y, 0);
+for (const z of [0.5, -0.5]) add(armGeo, M.clamp, clamp).position.z = z;
+add(new THREE.CylinderGeometry(0.21, 0.21, 1.16, 32).rotateX(Math.PI / 2), M.clamp, clamp);
+add(new THREE.CylinderGeometry(0.12, 0.12, 1.2, 32).rotateX(Math.PI / 2), M.clampDark, clamp);
+
+gun.traverse((o) => {
+  if (!o.isMesh) return;
+  o.castShadow = !o.material.transparent;
+  o.receiveShadow = true;
+});
+
+if (!SIDE) gun.position.set(-0.08, 0.45, 0);
+
+// ---------- post: gentle bloom for the display and indicator only ----------
+
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.12, 0.3, 1.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------- controls & sizing ----------
+
+let controls = null;
+if (!SIDE) {
+  controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = true;
+  controls.autoRotate = !STILL;
+  controls.autoRotateSpeed = 0.8;
+  controls.minDistance = 7;
+  controls.maxDistance = 70;
+}
+
+let framed = false;
+function resize() {
+  const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio, 2);
+  if (!w || !h) return;
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h, false);
+  composer.setPixelRatio(dpr);
+  composer.setSize(w, h);
+  if (SIDE) return;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const bh = 300 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  backdrop.scale.set(bh * camera.aspect, bh, 1);
+  if (!framed) {
+    framed = true;
+    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const dist = Math.max(9.6 / (halfH * camera.aspect), 6.2 / halfH);
+    const cam = (query.get('cam') || '').split(',').map(Number);
+    const dir = cam.length === 3 && cam.every(Number.isFinite)
+      ? new THREE.Vector3(...cam).normalize() : new THREE.Vector3(-0.22, -0.09, 1).normalize();
+    camera.position.copy(dir.multiplyScalar(dist));
+    controls.update();
+  }
+}
+if (SIDE) camera.position.set(0, 0, 22);
+addEventListener('resize', resize);
+resize();
+
+// ---------- skins ----------
+
+const ROLES = ['shell', 'frame', 'frameInset', 'grip', 'gripInset', 'dark', 'black', 'accent', 'clamp', 'muzzle',
+  'bore', 'lid', 'liquid', 'led', 'splat', 'stripe', 'rimA', 'rimB', 'bg'];
+const FINISH = ['shellMetal', 'shellRough', 'accentMetal', 'muzzleMetal'];
+
+function palette(skin) {
+  const p = {};
+  for (const r of ROLES) p[r] = new THREE.Color(skin.colors[r]);
+  for (const f of FINISH) p[f] = skin.finish[f];
+  return p;
+}
+function lerpPalette(a, b, k, out) {
+  for (const r of ROLES) out[r].copy(a[r]).lerp(b[r], k);
+  for (const f of FINISH) out[f] = a[f] + (b[f] - a[f]) * k;
+  return out;
+}
+function clonePalette(p) {
+  const c = {};
+  for (const r of ROLES) c[r] = p[r].clone();
+  for (const f of FINISH) c[f] = p[f];
+  return c;
+}
+
+let liquidLevel = 1;
+function applyPalette(p) {
+  for (const r of ['shell', 'frame', 'frameInset', 'grip', 'gripInset', 'dark', 'black', 'accent', 'clamp', 'muzzle', 'bore', 'lid']) {
+    M[r].color.copy(p[r]);
+  }
+  M.accentDark.color.copy(p.accent).multiplyScalar(0.55);
+  M.clampDark.color.copy(p.clamp).multiplyScalar(0.55);
+  for (const m of MASKED) {
+    m.userData.u.uSplat.value.copy(p.splat);
+    m.userData.u.uStripe.value.copy(p.stripe);
+  }
+  M.shell.metalness = p.shellMetal;
+  M.shell.roughness = p.shellRough;
+  M.accent.metalness = M.accentDark.metalness = M.clamp.metalness = M.clampDark.metalness = p.accentMetal;
+  M.muzzle.metalness = p.muzzleMetal;
+  M.liquid.color.copy(p.liquid).multiplyScalar(0.25 + 0.75 * liquidLevel);
+  M.liquid.emissive.copy(p.liquid).multiplyScalar(0.22 * liquidLevel);
+  M.led.emissive.copy(p.led);
+  rimA.color.copy(p.rimA);
+  under.color.copy(p.rimA);
+  rimB.color.copy(p.rimB);
+  scene.background.copy(p.bg);
+  backdrop?.material.color.copy(p.bg).multiplyScalar(1.9);
+}
+
+let screenState = { skin: null, bars: -1, noise: 0 };
+function updateScreen(skin, level, noise, seed) {
+  const bars = Math.round(level * 14);
+  if (skin === screenState.skin && bars === screenState.bars && !noise && !screenState.noise) return;
+  P.drawScreen(screenCanvas, skin, level, noise, seed);
+  screenTex.needsUpdate = true;
+  screenState = { skin, bars, noise };
+}
+
+const nameEl = document.getElementById('drink-name');
+const tagEl = document.getElementById('drink-tag');
+const specEl = document.getElementById('spec');
+function swapContent(skin) {
+  const c = labelCanvas.getContext('2d');
+  c.drawImage(labelFor(skin), 0, 0);
+  labelTex.needsUpdate = true;
+  M.grip.map = M.gripInset.map = skin.wood ? woodTex : grimeTex;
+  nameEl.textContent = skin.name;
+  tagEl.textContent = skin.flavor;
+  specEl.innerHTML = skin.spec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  document.documentElement.style.setProperty('--accent', skin.ui);
+}
+
+// ---------- drink loading animation ----------
+
+const ease = {
+  in: (k) => k * k * k,
+  out: (k) => 1 - Math.pow(1 - k, 3),
+  inOut: (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2),
+  back: (k) => 1 + 2.70158 * Math.pow(k - 1, 3) + 1.70158 * Math.pow(k - 1, 2),
+};
+const seg = (t, a, b) => Math.min(1, Math.max(0, (t - a) / (b - a)));
+const OPEN = 0.9;
+
+let current = 0;
+let curPal = palette(SKINS[0]);
+let anim = null;
+let pending = null;
+const chips = [];
+
+function load(i) {
+  if (anim) { pending = i; return; }
+  if (i === current) return;
+  chips.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+  anim = { t: 0, from: clonePalette(curPal), to: palette(SKINS[i]), skin: SKINS[i], old: SKINS[current], swapped: false };
+  current = i;
+}
+
+function stepAnim(dt) {
+  if (!anim) return;
+  const t = (anim.t += dt);
+
+  clamp.rotation.z = OPEN * (ease.out(seg(t, 0, 0.25)) - ease.back(seg(t, 1.3, 1.6)));
+
+  let along, up, spin, s;
+  if (t < 0.8) {
+    const out = ease.inOut(seg(t, 0.12, 0.38)), fly = ease.in(seg(t, 0.38, 0.78));
+    along = -0.4 * out - 2.2 * fly; up = 5.5 * fly; spin = 1.6 * fly; s = 1 - 0.6 * fly;
+  } else {
+    const drop = ease.out(seg(t, 0.82, 1.12)), seat = ease.inOut(seg(t, 1.12, 1.32));
+    along = -0.4 * (1 - seat); up = 4 * (1 - drop); spin = -0.9 * (1 - drop); s = 0.4 + 0.6 * drop;
+  }
+  canMover.position.set(along, up, 0);
+  canMover.rotation.z = spin;
+  canMover.scale.setScalar(s);
+  if (!anim.swapped && t >= 0.8) {
+    anim.swapped = true;
+    swapContent(anim.skin);
+  }
+
+  liquidLevel = t < 0.6 ? 1 - seg(t, 0.15, 0.55) : seg(t, 1.32, 1.75);
+  lerpPalette(anim.from, anim.to, ease.inOut(seg(t, 0.8, 1.5)), curPal);
+  applyPalette(curPal);
+
+  const level = t < 0.6 ? 1 - seg(t, 0.1, 0.5) : seg(t, 1.35, 1.95);
+  updateScreen(anim.swapped ? anim.skin : anim.old, level, t > 0.5 && t < 1.35 ? 1 : 0, (t * 60) | 0);
+  M.led.emissiveIntensity = t > 0.3 && t < 1.35 ? ((t * 12) | 0) % 2 ? 1.8 : 0.1 : 1.5;
+
+  const kick = Math.sin(seg(t, 1.3, 1.62) * Math.PI);
+  gun.rotation.z = kick * 0.035;
+
+  if (t >= 2.0) {
+    anim = null;
+    canMover.position.set(0, 0, 0);
+    canMover.rotation.z = 0;
+    canMover.scale.setScalar(1);
+    clamp.rotation.z = 0;
+    gun.rotation.z = 0;
+    liquidLevel = 1;
+    applyPalette(curPal);
+    if (pending !== null) {
+      const p = pending;
+      pending = null;
+      load(p);
+    }
+  }
+}
+
+// ---------- UI ----------
+
+const dock = document.getElementById('dock');
+SKINS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'chip';
+  b.innerHTML = `<span class="can"><canvas width="90" height="162"></canvas></span>
+    <span class="meta"><small>0${i + 1}</small><b>${s.name}</b><i>${s.flavor}</i></span>`;
+  b.querySelector('canvas').getContext('2d').drawImage(labelFor(s), 740, 0, 569, 1024, 0, 0, 90, 162);
+  b.addEventListener('click', () => load(i));
+  dock.appendChild(b);
+  chips.push(b);
+});
+
+const spinBtn = document.getElementById('spin');
+function setSpin(on) {
+  if (!controls) return;
+  controls.autoRotate = on;
+  spinBtn.setAttribute('aria-pressed', String(on));
+}
+spinBtn.addEventListener('click', () => setSpin(!controls.autoRotate));
+setSpin(!STILL);
+addEventListener('keydown', (e) => {
+  if (e.target.closest && e.target.closest('input, textarea')) return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= SKINS.length) load(n - 1);
+  if (e.key === 'r' || e.key === 'R') setSpin(!controls?.autoRotate);
+});
+
+// ---------- start ----------
+
+const start = Math.max(0, SKINS.findIndex((s) => s.id === query.get('skin')));
+current = start;
+curPal = palette(SKINS[start]);
+chips.forEach((b, j) => b.setAttribute('aria-pressed', String(j === start)));
+applyPalette(curPal);
+swapContent(SKINS[start]);
+updateScreen(SKINS[start], 1, 0, 0);
+SKINS.forEach(labelFor);
+
+let last = performance.now(), firstFrame = true;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  stepAnim(dt);
+  if (!anim) M.led.emissiveIntensity = 1.4 + Math.sin(now * 0.004) * 0.3;
+  fizzTex.offset.y -= dt * 0.12;
+  controls?.update();
+  composer.render();
+  if (firstFrame) {
+    firstFrame = false;
+    document.getElementById('loading').classList.add('done');
+    window.__ready = true;
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

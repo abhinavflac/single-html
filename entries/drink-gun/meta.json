@@ -1,0 +1,25 @@
+{
+  "title": "Drink Gun",
+  "slug": "drink-gun",
+  "summary": "An interactive 3D beverage dispenser with six drink-themed finishes, detailed procedural materials, and orbit controls.",
+  "createdAt": "2026-12-31",
+  "model": {
+    "name": "Fable 5.2"
+  },
+  "kind": "experience",
+  "tags": [
+    "drinks",
+    "3d",
+    "product-design",
+    "interactive"
+  ],
+  "tech": [
+    "three.js",
+    "webgl",
+    "shaders",
+    "canvas"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "sourceFile": "drink-gun.html"
+}
