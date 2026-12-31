@@ -1,0 +1,4480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nocturne in Stained Glass</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: rgba(246, 232, 206, 0.92);
+    --dim: rgba(232, 208, 172, 0.56);
+    --line: rgba(232, 198, 148, 0.18);
+    --gold: #eab96d;
+    --panel: rgba(11, 9, 8, 0.84);
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000000;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    color: var(--ink);
+  }
+  canvas#scene {
+    display: block;
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    cursor: default;
+  }
+
+  /* Discreet whisper-quiet floating bar in bottom-right corner */
+  .hud {
+    position: fixed;
+    right: 18px;
+    bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 12;
+    opacity: 0.24;
+    transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .hud:hover, .hud.awake {
+    opacity: 0.96;
+  }
+  .hud button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: rgba(12, 9, 7, 0.78);
+    color: var(--ink);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+  }
+  .hud button:hover {
+    border-color: rgba(245, 212, 152, 0.62);
+    background: rgba(38, 26, 16, 0.90);
+    color: #fff8ea;
+  }
+  .hud button:active { transform: scale(0.96); }
+  .hud button.on {
+    border-color: rgba(244, 200, 124, 0.78);
+    background: rgba(234, 185, 109, 0.22);
+    color: #ffefc8;
+  }
+
+  /* Collapsible Cathedral Studio Drawer */
+  .drawer {
+    position: fixed;
+    right: 18px;
+    bottom: 56px;
+    width: 292px;
+    max-height: calc(100vh - 80px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75);
+    z-index: 14;
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+    pointer-events: none;
+    transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .drawer.open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    pointer-events: auto;
+  }
+  .drawer::-webkit-scrollbar { width: 5px; }
+  .drawer::-webkit-scrollbar-thumb { background: rgba(232, 198, 148, 0.22); border-radius: 99px; }
+
+  .d-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 14px 9px;
+    border-bottom: 1px solid var(--line);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .d-head button {
+    appearance: none;
+    border: none;
+    background: none;
+    color: var(--dim);
+    cursor: pointer;
+    font-size: 14px;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+  .d-head button:hover { color: #fff; }
+
+  .d-sec {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .d-sec:last-child { border-bottom: none; }
+  .d-sec h4 {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .d-sec h4 em {
+    font-style: normal;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    text-transform: none;
+    font-weight: 500;
+  }
+
+  .chips {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .chips.three { grid-template-columns: repeat(3, 1fr); }
+  .chips button {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: rgba(255, 245, 225, 0.03);
+    color: rgba(242, 226, 200, 0.82);
+    border-radius: 7px;
+    padding: 6px 6px;
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    text-align: center;
+  }
+  .chips button:hover {
+    border-color: rgba(240, 204, 144, 0.48);
+    background: rgba(240, 204, 144, 0.10);
+    color: #fff6e6;
+  }
+  .chips button.on {
+    border-color: rgba(240, 202, 134, 0.85);
+    background: rgba(234, 185, 109, 0.24);
+    color: #fff4dc;
+    font-weight: 600;
+  }
+
+  .srow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    margin: 7px 0 2px;
+    color: rgba(242, 226, 200, 0.84);
+  }
+  .srow em {
+    font-style: normal;
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+  }
+  input[type="range"] {
+    width: 100%;
+    height: 16px;
+    margin: 1px 0 4px;
+    accent-color: var(--gold);
+    cursor: pointer;
+  }
+  .d-note {
+    font-size: 10px;
+    line-height: 1.5;
+    color: var(--dim);
+    margin-top: 6px;
+  }
+
+  /* Subtle top-center toast feedback & bottom-left whisper hint */
+  .toast {
+    position: fixed;
+    left: 50%;
+    top: 22px;
+    transform: translateX(-50%) translateY(-6px);
+    background: rgba(16, 12, 9, 0.86);
+    border: 1px solid rgba(238, 202, 144, 0.34);
+    color: #ffefd4;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    pointer-events: none;
+    z-index: 16;
+    opacity: 0;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .hint {
+    position: fixed;
+    left: 18px;
+    bottom: 18px;
+    z-index: 10;
+    font-size: 11px;
+    letter-spacing: 0.03em;
+    line-height: 1.55;
+    color: rgba(238, 220, 192, 0.42);
+    pointer-events: none;
+    transition: opacity 1.6s ease;
+    max-width: 440px;
+  }
+  .hint.fade { opacity: 0; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="toast" id="toast"></div>
+<div class="hint" id="hint">
+  Brush the stained glass to chime &middot; Drag glass to spin &middot; Scroll for speed &middot; Double-click to strum<br>
+  Hold on glass to lure the cat &middot; Hold &amp; rub cat to pet &amp; hear it purr
+</div>
+
+<div class="drawer" id="drawer" aria-label="Cathedral Controls">
+  <div class="d-head">
+    <span>Cathedral Studio</span>
+    <button id="btnCloseDrawer" title="Close">✕</button>
+  </div>
+
+  <div class="d-sec">
+    <h4>Cat Activity <em id="lblState">Watching</em></h4>
+    <div class="chips" id="actChips">
+      <button data-act="auto" class="on">Auto (Alive)</button>
+      <button data-act="curious">Curious Watch</button>
+      <button data-act="playful">Playful Hunter</button>
+      <button data-act="affectionate">Purring Bliss</button>
+      <button data-act="grooming">Grooming</button>
+      <button data-act="yawn">Stretch &amp; Yawn</button>
+      <button data-act="vigil">Photo Vigil</button>
+      <button data-act="greet">Call &amp; Meow</button>
+    </div>
+  </div>
+
+  <div class="d-sec">
+    <h4>Disc Rotation <em id="lblSpeed">1.0×</em></h4>
+    <div class="srow"><span>Master Speed</span><em id="valMaster">1.00×</em></div>
+    <input type="range" id="rngMaster" min="-3" max="4" step="0.05" value="1" />
+    <div class="srow"><span>Outer Rose Wheel</span><em id="valOuter">+1.00</em></div>
+    <input type="range" id="rngOuter" min="-2.5" max="2.5" step="0.05" value="1" />
+    <div class="srow"><span>Inner Palmette Ring</span><em id="valInner">-1.00</em></div>
+    <input type="range" id="rngInner" min="-2.5" max="2.5" step="0.05" value="-1" />
+    <div class="srow"><span>Core Star Rosette</span><em id="valCore">+1.00</em></div>
+    <input type="range" id="rngCore" min="-2.5" max="2.5" step="0.05" value="1" />
+    <div class="chips three" id="rotPresets" style="margin-top:6px">
+      <button data-rot="still">Still</button>
+      <button data-rot="drift" class="on">Living Drift</button>
+      <button data-rot="hypnotic">Hypnotic</button>
+      <button data-rot="reverse">Reverse</button>
+      <button data-rot="unison">Unison</button>
+      <button data-rot="photo">Align 0°</button>
+    </div>
+  </div>
+
+  <div class="d-sec">
+    <h4>Atmosphere &amp; Sound</h4>
+    <div class="chips three" id="moodChips">
+      <button data-mood="0" class="on">Daylight</button>
+      <button data-mood="1">Golden Hour</button>
+      <button data-mood="2">Moonlit</button>
+    </div>
+    <div class="srow" style="margin-top:9px"><span>Soundscape Volume</span><em id="valVol">75%</em></div>
+    <input type="range" id="rngVol" min="0" max="100" step="1" value="75" />
+    <div class="d-note">Keys: Space pause &middot; S sound &middot; C studio &middot; R photo pose &middot; L light &middot; 1–7 cat activity</div>
+  </div>
+</div>
+
+<div class="hud" id="hud" aria-label="Scene Controls">
+  <button id="btnSound" title="Toggle Cathedral &amp; Feline Sound (S)">♪ Sound</button>
+  <button id="btnPlay" title="Pause / Play (Space)">Pause</button>
+  <button id="btnReset" title="Align to Photo Reference Pose (R)">Photo Pose</button>
+  <button id="btnStudio" title="Open Speed &amp; Cat Activity Studio (C)">⚙ Studio</button>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('scene');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // =========================================================================
+  // 1. DETERMINISTIC PRNG & MULTI-OCTAVE VALUE NOISE
+  // =========================================================================
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function createNoise2D(seed) {
+    const rand = mulberry32(seed);
+    const SIZE = 256;
+    const grid = new Float32Array(SIZE * SIZE);
+    for (let i = 0; i < grid.length; i++) grid[i] = rand();
+
+    function smooth(t) { return t * t * (3 - 2 * t); }
+    function sample(x, y) {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const xf = smooth(x - xi);
+      const yf = smooth(y - yi);
+      const x0 = ((xi % SIZE) + SIZE) % SIZE;
+      const x1 = (x0 + 1) % SIZE;
+      const y0 = ((yi % SIZE) + SIZE) % SIZE;
+      const y1 = (y0 + 1) % SIZE;
+      const v00 = grid[y0 * SIZE + x0];
+      const v10 = grid[y0 * SIZE + x1];
+      const v01 = grid[y1 * SIZE + x0];
+      const v11 = grid[y1 * SIZE + x1];
+      const a = v00 + (v10 - v00) * xf;
+      const b = v01 + (v11 - v01) * xf;
+      return a + (b - a) * yf;
+    }
+
+    function fbm(x, y, octaves = 4) {
+      let sum = 0, amp = 0.5, freq = 1, norm = 0;
+      for (let o = 0; o < octaves; o++) {
+        sum += sample(x * freq, y * freq) * amp;
+        norm += amp;
+        amp *= 0.52;
+        freq *= 2.04;
+      }
+      return sum / norm;
+    }
+
+    return { sample, fbm };
+  }
+
+  // =========================================================================
+  // 2. HIGH-CONTRAST OPALESCENT TIFFANY CATHEDRAL GLASS TEXTURE SHEETS
+  // Rich antique marbling, amber veins, luminous sunlit opacity & mineral grain
+  // =========================================================================
+  function generateGlassSheet(size, palette, opts) {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const g = c.getContext('2d');
+    const img = g.createImageData(size, size);
+    const d = img.data;
+    const n1 = createNoise2D(opts.seed || 101);
+    const n2 = createNoise2D((opts.seed || 101) + 7919);
+    const n3 = createNoise2D((opts.seed || 101) + 15401);
+    const streak = opts.streak || 2.8;
+    const warp = opts.warp || 2.1;
+    const grain = opts.grain || 12;
+    const scale = opts.scale || 5.4;
+    const rand = mulberry32((opts.seed || 101) * 37);
+
+    const [c0, c1, c2, c3, vein] = palette; // shadow, mid, bright, milky wisp, marbled vein
+
+    for (let y = 0; y < size; y++) {
+      const ny = (y / size) * scale;
+      for (let x = 0; x < size; x++) {
+        const nx = (x / size) * scale;
+        const wx = n1.fbm(nx * 1.15, ny * 1.15, 3);
+        const wy = n2.fbm(nx * 1.15 + 5.2, ny * 1.15 + 1.3, 3);
+        const swirl = n1.fbm(nx * streak + wx * warp, ny + wy * warp, 4);
+        const mottle = n2.fbm(nx * 3.4 + 9.4, ny * 3.4 + 3.7, 3);
+        const ripple = n3.fbm(nx * 6.5, ny * 6.5, 2);
+
+        // Increase contrast of glass swirling so individual panes feel authentically marbled
+        let t = (swirl * 0.64 + mottle * 0.36);
+        t = Math.max(0, Math.min(1, (t - 0.5) * 1.48 + 0.5));
+
+        let r, gr, b;
+        if (t < 0.5) {
+          const u = t * 2;
+          r  = c0[0] + (c1[0] - c0[0]) * u;
+          gr = c0[1] + (c1[1] - c0[1]) * u;
+          b  = c0[2] + (c1[2] - c0[2]) * u;
+        } else {
+          const u = (t - 0.5) * 2;
+          r  = c1[0] + (c2[0] - c1[0]) * u;
+          gr = c1[1] + (c2[1] - c1[1]) * u;
+          b  = c1[2] + (c2[2] - c1[2]) * u;
+        }
+
+        // Milky opalescent swirl bands
+        const wisp = Math.pow(Math.max(0, Math.sin((swirl * 6.0 + mottle * 2.4) * Math.PI) * 0.5 + 0.5), 2.4);
+        const wAmt = wisp * (opts.wispStrength ?? 0.34);
+        r  += (c3[0] - r)  * wAmt;
+        gr += (c3[1] - gr) * wAmt;
+        b  += (c3[2] - b)  * wAmt;
+
+        // Subtle warm/rich cathedral glass streak veins
+        if (vein) {
+          const vBand = Math.pow(Math.max(0, 1 - Math.abs(Math.sin((swirl * 4.5 + ripple * 1.8) * Math.PI)) * 3.6), 2.0);
+          const vAmt = vBand * (opts.veinStrength ?? 0.28);
+          r  += (vein[0] - r)  * vAmt;
+          gr += (vein[1] - gr) * vAmt;
+          b  += (vein[2] - b)  * vAmt;
+        }
+
+        // Cathedral hammered glass micro-ripple & mineral seed grain
+        const micro = (ripple - 0.5) * 18 + (rand() - 0.5) * grain;
+        const idx = (y * size + x) * 4;
+        d[idx]     = Math.max(0, Math.min(255, r + micro));
+        d[idx + 1] = Math.max(0, Math.min(255, gr + micro));
+        d[idx + 2] = Math.max(0, Math.min(255, b + micro));
+        d[idx + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+
+    // Fine antique glass seed bubbles & specular flecks
+    g.save();
+    for (let i = 0; i < 85; i++) {
+      const bx = rand() * size;
+      const by = rand() * size;
+      const br = 0.6 + rand() * 1.6;
+      g.fillStyle = rand() > 0.4 ? 'rgba(255,253,246,0.24)' : 'rgba(32,18,8,0.20)';
+      g.beginPath();
+      g.arc(bx, by, br, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+    return c;
+  }
+
+  // Luminous, rich, antique cathedral stained-glass sheets matched closely to cat-patterns.jpg
+  const GLASS = {
+    sunlit: generateGlassSheet(320, [
+      [218, 204, 186],
+      [248, 240, 228],
+      [255, 253, 246],
+      [255, 250, 238],
+      [204, 174, 134]
+    ], { seed: 23, streak: 2.5, warp: 2.0, scale: 5.4, wispStrength: 0.34, veinStrength: 0.30, grain: 10 }),
+
+    ivory: generateGlassSheet(320, [
+      [168, 146, 124], // warm antique sepia-taupe marbling
+      [228, 214, 198],
+      [254, 248, 238],
+      [255, 249, 236],
+      [176, 132, 84]   // authentic caramel-amber glass streaks
+    ], { seed: 11, streak: 3.1, warp: 2.4, scale: 6.2, wispStrength: 0.36, veinStrength: 0.38, grain: 12 }),
+
+    amberMarble: generateGlassSheet(320, [
+      [136, 92, 42],
+      [198, 152, 92],
+      [246, 222, 176],
+      [255, 244, 218],
+      [148, 86, 30]
+    ], { seed: 37, streak: 3.3, warp: 2.6, scale: 6.0, wispStrength: 0.36, veinStrength: 0.42, grain: 13 }),
+
+    saffron: generateGlassSheet(320, [
+      [164, 86, 16],   // deep burnt honey-amber
+      [226, 148, 30],  // vibrant antique saffron-gold
+      [254, 208, 76],  // luminous sunlit gold
+      [255, 238, 162],
+      [174, 78, 14]
+    ], { seed: 53, streak: 3.0, warp: 2.2, scale: 5.6, wispStrength: 0.28, veinStrength: 0.38, grain: 11 }),
+
+    rubyHeart: generateGlassSheet(320, [
+      [118, 24, 16],
+      [184, 52, 28],
+      [232, 98, 52],
+      [248, 158, 96],
+      [104, 18, 12]
+    ], { seed: 61, streak: 2.4, warp: 2.0, scale: 5.5, wispStrength: 0.24, veinStrength: 0.34, grain: 10 }),
+
+    coral: generateGlassSheet(320, [
+      [126, 42, 30],   // antique burnt sienna terracotta
+      [186, 82, 56],   // rich dusty coral-terracotta
+      [226, 132, 98],  // sunlit salmon-rose
+      [242, 186, 154],
+      [118, 34, 24]
+    ], { seed: 71, streak: 2.6, warp: 2.4, scale: 6.0, wispStrength: 0.32, veinStrength: 0.38, grain: 13 }),
+
+    apricot: generateGlassSheet(320, [
+      [144, 66, 26],
+      [202, 112, 50],
+      [240, 168, 98],
+      [252, 214, 162],
+      [148, 58, 22]
+    ], { seed: 89, streak: 2.7, warp: 2.2, scale: 6.0, wispStrength: 0.30, veinStrength: 0.36, grain: 12 }),
+
+    blue: generateGlassSheet(320, [
+      [48, 72, 96],    // deep antique smoky slate-blue
+      [82, 108, 134],  // moody Tiffany periwinkle-slate
+      [130, 152, 174], // misty slate-blue opalescent
+      [196, 192, 182], // warm opalescent opal streak
+      [42, 58, 78]
+    ], { seed: 113, streak: 2.9, warp: 2.4, scale: 5.6, wispStrength: 0.36, veinStrength: 0.32, grain: 13 }),
+
+    emerald: generateGlassSheet(320, [
+      [38, 86, 66],
+      [76, 134, 104],
+      [134, 182, 148],
+      [208, 224, 198],
+      [30, 68, 50]
+    ], { seed: 137, streak: 2.3, warp: 2.0, scale: 5.6, wispStrength: 0.26, veinStrength: 0.28, grain: 10 })
+  };
+
+  // =========================================================================
+  // 3. STAINED GLASS ROSE WINDOW BAKER (Authentic Intricate Art Nouveau)
+  // =========================================================================
+  const DEG = Math.PI / 180;
+
+  function makePanePainter(c, cx, cy, R, seed) {
+    const rand = mulberry32(seed);
+
+    function paintPane(pathFn, matName, opts = {}) {
+      const sheet = GLASS[matName] || GLASS.ivory;
+      const leadW = opts.leadW !== undefined ? opts.leadW : R * 0.0044;
+      const radialDim = opts.radialDim !== undefined ? opts.radialDim : 0.14;
+      const glowBoost = opts.glowBoost || 0;
+      const tint = opts.tint || null;
+      const patinaAlpha = opts.patina !== undefined ? opts.patina : 0.34;
+
+      c.save();
+      c.beginPath();
+      pathFn(c);
+      c.closePath();
+
+      c.save();
+      c.clip();
+
+      const ang = rand() * Math.PI * 2;
+      const sc = (opts.texScale || 0.72) * (R / 360) * (0.86 + rand() * 0.28);
+      const ox = (rand() - 0.5) * sheet.width * 0.85;
+      const oy = (rand() - 0.5) * sheet.height * 0.85;
+
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(ang);
+      c.scale(sc, sc);
+      const sw = sheet.width, sh = sheet.height;
+      for (let tx = -2; tx <= 1; tx++) {
+        for (let ty = -2; ty <= 1; ty++) {
+          c.drawImage(sheet, tx * sw + ox, ty * sh + oy);
+        }
+      }
+      c.restore();
+
+      if (tint) {
+        c.fillStyle = tint;
+        c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+      }
+
+      // Luminous backlit illumination: warm bright boost for white/ivory glass, deep jewel richness for colored glass!
+      const isWhiteGlass = (matName === 'sunlit' || matName === 'ivory');
+      const rg = c.createRadialGradient(cx, cy, R * 0.05, cx, cy, R * 1.02);
+      if (isWhiteGlass) {
+        rg.addColorStop(0.0, `rgba(255, 253, 244, ${0.24 + glowBoost})`);
+        rg.addColorStop(0.42, `rgba(255, 248, 228, ${0.10 + glowBoost * 0.45})`);
+        rg.addColorStop(0.78, `rgba(38, 22, 10, ${radialDim * 0.42})`);
+        rg.addColorStop(1.0, `rgba(16, 9, 4, ${radialDim * 1.15})`);
+      } else {
+        // Keep saffron, ruby, coral, emerald & blue deeply saturated like real stained glass!
+        rg.addColorStop(0.0, `rgba(255, 232, 160, ${0.06 + glowBoost * 0.25})`);
+        rg.addColorStop(0.45, 'rgba(255, 220, 140, 0.02)');
+        rg.addColorStop(0.78, `rgba(26, 12, 5, ${radialDim * 0.48})`);
+        rg.addColorStop(1.0, `rgba(12, 5, 2, ${radialDim * 1.10})`);
+      }
+      c.fillStyle = rg;
+      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
+
+      // Authentic dark solder-patina & antique kiln-fired edge shading inside each cut glass piece
+      if (patinaAlpha > 0) {
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        c.strokeStyle = `rgba(18, 9, 4, ${patinaAlpha * 1.15})`;
+        c.lineWidth = leadW * 2.8;
+        c.stroke();
+        c.strokeStyle = isWhiteGlass ? 'rgba(255, 252, 242, 0.18)' : 'rgba(255, 235, 180, 0.16)';
+        c.lineWidth = leadW * 1.1;
+        c.stroke();
+      }
+      c.restore();
+
+      // Crisp jet-black cathedral lead came
+      if (leadW > 0) {
+        c.lineJoin = 'round';
+        c.lineCap = 'round';
+        c.strokeStyle = opts.leadColor || '#0b0807';
+        c.lineWidth = leadW;
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    return { paintPane, rand };
+  }
+
+  function pXY(cx, cy, R, baseRad, rFrac, aDeg) {
+    const a = baseRad + aDeg * DEG;
+    return [cx + Math.cos(a) * rFrac * R, cy + Math.sin(a) * rFrac * R];
+  }
+
+  function polarWedgePath(c, cx, cy, R, baseRad, r0, r1, a0Deg, a1Deg, steps = 7) {
+    const a0 = baseRad + a0Deg * DEG;
+    const a1 = baseRad + a1Deg * DEG;
+    c.moveTo(cx + Math.cos(a0) * r0 * R, cy + Math.sin(a0) * r0 * R);
+    for (let i = 1; i <= steps; i++) {
+      const a = a0 + (a1 - a0) * (i / steps);
+      c.lineTo(cx + Math.cos(a) * r0 * R, cy + Math.sin(a) * r0 * R);
+    }
+    for (let i = steps; i >= 0; i--) {
+      const a = a0 + (a1 - a0) * (i / steps);
+      c.lineTo(cx + Math.cos(a) * r1 * R, cy + Math.sin(a) * r1 * R);
+    }
+  }
+
+  function ribbonSegmentPath(c, cx, cy, R, baseRad, pts, i0, i1) {
+    const left = [], right = [];
+    for (let i = i0; i <= i1; i++) {
+      const p = pts[i];
+      const pPrev = pts[Math.max(0, i - 1)];
+      const pNext = pts[Math.min(pts.length - 1, i + 1)];
+      const [x, y] = pXY(cx, cy, R, baseRad, p[0], p[1]);
+      const [x0, y0] = pXY(cx, cy, R, baseRad, pPrev[0], pPrev[1]);
+      const [x1, y1] = pXY(cx, cy, R, baseRad, pNext[0], pNext[1]);
+      let tx = x1 - x0, ty = y1 - y0;
+      const len = Math.hypot(tx, ty) || 1;
+      tx /= len; ty /= len;
+      const nx = -ty, ny = tx;
+      const hw = p[2] * R;
+      left.push([x + nx * hw, y + ny * hw]);
+      right.push([x - nx * hw, y - ny * hw]);
+    }
+    c.moveTo(left[0][0], left[0][1]);
+    for (let i = 1; i < left.length; i++) c.lineTo(left[i][0], left[i][1]);
+    for (let i = right.length - 1; i >= 0; i--) c.lineTo(right[i][0], right[i][1]);
+  }
+
+  function samplePolarRibbon(ctrl, samplesPerSpan = 4) {
+    const out = [];
+    for (let i = 0; i < ctrl.length - 1; i++) {
+      const p0 = ctrl[Math.max(0, i - 1)];
+      const p1 = ctrl[i];
+      const p2 = ctrl[i + 1];
+      const p3 = ctrl[Math.min(ctrl.length - 1, i + 2)];
+      for (let s = 0; s < samplesPerSpan; s++) {
+        const t = s / samplesPerSpan;
+        const t2 = t * t, t3 = t2 * t;
+        const cr = (v0, v1, v2, v3) => 0.5 * (
+          (2 * v1) + (-v0 + v2) * t +
+          (2 * v0 - 5 * v1 + 4 * v2 - v3) * t2 +
+          (-v0 + 3 * v1 - 3 * v2 + v3) * t3
+        );
+        out.push([
+          cr(p0[0], p1[0], p2[0], p3[0]),
+          cr(p0[1], p1[1], p2[1], p3[1]),
+          cr(p0[2], p1[2], p2[2], p3[2])
+        ]);
+      }
+    }
+    out.push(ctrl[ctrl.length - 1]);
+    return out;
+  }
+
+  function drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, ctrlPts, segSpan, materials, opts = {}) {
+    const dense = samplePolarRibbon(ctrlPts, 4);
+    let segIdx = 0;
+    for (let i = 0; i < dense.length - 1; i += segSpan) {
+      const iEnd = Math.min(dense.length - 1, i + segSpan);
+      if (iEnd <= i) break;
+      const mat = materials[segIdx % materials.length];
+      paintPane(
+        (c) => ribbonSegmentPath(c, cx, cy, R, baseRad, dense, i, iEnd),
+        mat,
+        {
+          leadW: opts.leadW || R * 0.0040,
+          patina: opts.patina ?? 0.30,
+          radialDim: opts.radialDim ?? 0.12,
+          glowBoost: opts.glowBoost || 0,
+          tint: opts.tint || null,
+          texScale: opts.texScale || 0.62
+        }
+      );
+      segIdx++;
+    }
+  }
+
+  function drawPearl(paintPane, cx, cy, R, baseRad, rFrac, aDeg, radFrac, mat = 'sunlit', leadW) {
+    const [x, y] = pXY(cx, cy, R, baseRad, rFrac, aDeg);
+    paintPane(
+      (c) => c.arc(x, y, radFrac * R, 0, Math.PI * 2),
+      mat,
+      { leadW: leadW || R * 0.0036, patina: 0.28, radialDim: 0.06, glowBoost: 0.08, texScale: 0.5 }
+    );
+  }
+
+  // Delicate luminous white daisy medallion (matching cat-patterns.jpg crisp floral filigree)
+  function drawWhiteDaisy(paintPane, cx, cy, R, baseRad, rCenter, aCenterDeg, flowerRad, rand) {
+    const [fx, fy] = pXY(cx, cy, R, baseRad, rCenter, aCenterDeg);
+    const petalCount = 8;
+    const petalOuter = flowerRad * R;
+    const centerRad = petalOuter * 0.29;
+    const startAng = rand() * Math.PI * 2;
+
+    for (let p = 0; p < petalCount; p++) {
+      const a0 = startAng + (p / petalCount) * Math.PI * 2;
+      const a1 = startAng + ((p + 1) / petalCount) * Math.PI * 2;
+      const aMid = (a0 + a1) * 0.5;
+      const bulge = petalOuter * (1.06 + (rand() - 0.5) * 0.06);
+
+      paintPane((c) => {
+        c.moveTo(fx + Math.cos(a0) * centerRad, fy + Math.sin(a0) * centerRad);
+        c.quadraticCurveTo(
+          fx + Math.cos(a0) * petalOuter * 0.94, fy + Math.sin(a0) * petalOuter * 0.94,
+          fx + Math.cos(aMid) * bulge, fy + Math.sin(aMid) * bulge
+        );
+        c.quadraticCurveTo(
+          fx + Math.cos(a1) * petalOuter * 0.94, fy + Math.sin(a1) * petalOuter * 0.94,
+          fx + Math.cos(a1) * centerRad, fy + Math.sin(a1) * centerRad
+        );
+      }, 'sunlit', {
+        leadW: R * 0.0034,
+        patina: 0.24,
+        radialDim: 0.04,
+        glowBoost: 0.16,
+        texScale: 0.55
+      });
+    }
+
+    paintPane((c) => c.arc(fx, fy, centerRad * 1.05, 0, Math.PI * 2), 'saffron', {
+      leadW: R * 0.0036,
+      patina: 0.30,
+      radialDim: 0.02,
+      glowBoost: 0.14,
+      texScale: 0.5
+    });
+  }
+
+  // Organic, richly jeweled Terracotta / Coral-Rose Medallion (16 around the outer ring!)
+  function drawTerracottaRosette(paintPane, cx, cy, R, baseRad, rCenter, aCenterDeg, medRad, variant, rand) {
+    const [mx, my] = pXY(cx, cy, R, baseRad, rCenter, aCenterDeg);
+    const rad = medRad * R;
+    const innerR = rad * 0.35;
+    const segs = 6;
+    const rot = baseRad + aCenterDeg * DEG + (rand() - 0.5) * 0.25;
+
+    const baseMat = variant === 1 ? 'apricot' : 'coral';
+    const altMat  = variant === 2 ? 'apricot' : 'coral';
+    const richTint = variant === 0
+      ? 'rgba(196, 62, 38, 0.16)'
+      : variant === 1
+        ? 'rgba(218, 114, 42, 0.16)'
+        : 'rgba(182, 74, 58, 0.14)';
+
+    // Subtle delicate scalloped dark leaded border ring hugging the coral blossom
+    for (let i = 0; i < segs; i++) {
+      const a0 = rot + (i / segs) * Math.PI * 2;
+      const a1 = rot + ((i + 1) / segs) * Math.PI * 2;
+      const aMid = (a0 + a1) * 0.5;
+      const pBulge = rad * (1.03 + (rand() - 0.5) * 0.04);
+
+      paintPane((c) => {
+        c.moveTo(mx + Math.cos(a0) * innerR, my + Math.sin(a0) * innerR);
+        c.lineTo(mx + Math.cos(a0) * rad * 0.94, my + Math.sin(a0) * rad * 0.94);
+        c.quadraticCurveTo(
+          mx + Math.cos(aMid) * pBulge * 1.07, my + Math.sin(aMid) * pBulge * 1.07,
+          mx + Math.cos(a1) * rad * 0.94, my + Math.sin(a1) * rad * 0.94
+        );
+        c.lineTo(mx + Math.cos(a1) * innerR, my + Math.sin(a1) * innerR);
+      }, i % 2 === 0 ? baseMat : altMat, {
+        leadW: R * 0.0044,
+        patina: 0.36,
+        radialDim: 0.12,
+        tint: richTint,
+        texScale: 0.62
+      });
+
+      // Inner curved rose petal lobe catching warmer apricot/coral light
+      paintPane((c) => {
+        const s0 = a0 + (a1 - a0) * 0.16;
+        const s1 = a1 - (a1 - a0) * 0.16;
+        c.moveTo(mx + Math.cos(s0) * innerR * 1.02, my + Math.sin(s0) * innerR * 1.02);
+        c.quadraticCurveTo(
+          mx + Math.cos(aMid) * rad * 0.76, my + Math.sin(aMid) * rad * 0.76,
+          mx + Math.cos(s1) * innerR * 1.02, my + Math.sin(s1) * innerR * 1.02
+        );
+      }, variant === 1 ? 'saffron' : 'apricot', {
+        leadW: R * 0.0030,
+        patina: 0.28,
+        radialDim: 0.06,
+        tint: 'rgba(240, 124, 72, 0.16)',
+        texScale: 0.52
+      });
+    }
+
+    // Glowing coral-amber center heart jewel
+    paintPane((c) => c.arc(mx, my, innerR * 1.04, 0, Math.PI * 2), variant === 1 ? 'apricot' : 'coral', {
+      leadW: R * 0.0044,
+      patina: 0.36,
+      radialDim: 0.04,
+      glowBoost: 0.10,
+      tint: 'rgba(248, 134, 82, 0.18)',
+      texScale: 0.5
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // BAKE LAYER A: OUTER 8-FOLD ART NOUVEAU ROSE WHEEL (r = 0.395 to 0.972)
+  // -------------------------------------------------------------------------
+  function bakeOuterWheel(size) {
+    const cnv = document.createElement('canvas');
+    cnv.width = size;
+    cnv.height = size;
+    const c = cnv.getContext('2d');
+    const cx = size / 2, cy = size / 2;
+    const R = size * 0.485;
+    const { paintPane, rand } = makePanePainter(c, cx, cy, R, 4201);
+
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R * 0.970, 0, Math.PI * 2);
+    c.arc(cx, cy, R * 0.392, 0, Math.PI * 2, true);
+    c.clip('evenodd');
+
+    for (let sec = 0; sec < 8; sec++) {
+      const baseRad = (sec * 45 + 22.5) * DEG;
+
+      // ---- 1. ORGANIC LUMINOUS CATHEDRAL BACKGROUND TESSERAE ----
+      // Predominantly warm antique marbled ivory & honey-amber with moody slate-blue tucked cleanly in the outer rim pockets!
+      const bgLayers = [
+        [0.402, 0.485, [-22.5, -15.5, -8.5, -2.5, 2.5, 8.5, 15.5, 22.5], ['amberMarble', 'ivory', 'sunlit', 'sunlit', 'sunlit', 'ivory', 'amberMarble']],
+        [0.485, 0.595, [-22.5, -16.5, -10.5, -4.5, 0, 4.5, 10.5, 16.5, 22.5], ['amberMarble', 'ivory', 'ivory', 'sunlit', 'sunlit', 'ivory', 'ivory', 'amberMarble']],
+        [0.595, 0.715, [-22.5, -17.0, -11.0, -5.0, 0, 5.0, 11.0, 17.0, 22.5], ['amberMarble', 'ivory', 'amberMarble', 'ivory', 'ivory', 'amberMarble', 'ivory', 'amberMarble']],
+        [0.715, 0.840, [-22.5, -17.2, -11.5, -5.8, 0, 5.8, 11.5, 17.2, 22.5], ['amberMarble', 'ivory', 'amberMarble', 'ivory', 'ivory', 'amberMarble', 'ivory', 'amberMarble']],
+        [0.840, 0.968, [-22.5, -18.2, -13.0, -7.2, -2.6, 2.6, 7.2, 13.0, 18.2, 22.5], ['amberMarble', 'blue', 'amberMarble', 'blue', 'amberMarble', 'blue', 'amberMarble', 'blue', 'amberMarble']]
+      ];
+
+      for (const [r0, r1, angs, mats] of bgLayers) {
+        for (let k = 0; k < angs.length - 1; k++) {
+          const mat = mats[k];
+          const aL = angs[k], aR = angs[k + 1], aM = (aL + aR) * 0.5;
+          const rBump = (k % 2 === 0 ? 0.014 : -0.012);
+          const tint = mat === 'blue'
+            ? (k % 2 === 0 ? 'rgba(48, 78, 108, 0.24)' : 'rgba(62, 88, 114, 0.16)')
+            : (r0 < 0.60 ? 'rgba(255, 248, 232, 0.10)' : 'rgba(130, 88, 44, 0.06)');
+          paintPane((ctx2) => {
+            const [x0, y0] = pXY(cx, cy, R, baseRad, r0, aL);
+            const [xm0, ym0] = pXY(cx, cy, R, baseRad, r0 + rBump, aM);
+            const [x1, y1] = pXY(cx, cy, R, baseRad, r0, aR);
+            const [x2, y2] = pXY(cx, cy, R, baseRad, r1, aR);
+            const [xm1, ym1] = pXY(cx, cy, R, baseRad, r1 - rBump * 0.8, aM);
+            const [x3, y3] = pXY(cx, cy, R, baseRad, r1, aL);
+            ctx2.moveTo(x0, y0);
+            ctx2.quadraticCurveTo(xm0, ym0, x1, y1);
+            ctx2.lineTo(x2, y2);
+            ctx2.quadraticCurveTo(xm1, ym1, x3, y3);
+          }, mat, { leadW: R * 0.0038, patina: 0.36, radialDim: 0.22, tint, texScale: 0.72 });
+        }
+      }
+
+      // ---- 2. LACY INNER RING COLLAR & SCALLOP ARCHES (r = 0.405..0.465) ----
+      for (const s of [-1, 1]) {
+        paintPane((ctx2) => {
+          const [x0, y0] = pXY(cx, cy, R, baseRad, 0.406, s * 2.2);
+          const [x1, y1] = pXY(cx, cy, R, baseRad, 0.468, s * 9.5);
+          const [x2, y2] = pXY(cx, cy, R, baseRad, 0.406, s * 19.5);
+          ctx2.moveTo(x0, y0);
+          ctx2.quadraticCurveTo(x1, y1, x2, y2);
+        }, 'amberMarble', { leadW: R * 0.0038, patina: 0.32, radialDim: 0.08, glowBoost: 0.10 });
+
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.440, s * 16.2, 0.015, 'sunlit');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.436, s * 5.2, 0.013, 'saffron');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.456, s * 11.2, 0.012, 'sunlit');
+      }
+
+      // ---- 3. FLOWING ART NOUVEAU ACANTHUS SCROLLS & CURLING VOLUTES ----
+      for (const s of [-1, 1]) {
+        // 3a. Graceful inner lyre-scroll hugging mullion & curling inward below terracotta rosette
+        const lowerLyre = [
+          [0.430, s * 20.0, 0.014],
+          [0.488, s * 16.8, 0.018],
+          [0.558, s * 15.8, 0.020],
+          [0.628, s * 18.0, 0.019],
+          [0.685, s * 15.2, 0.017],
+          [0.696, s * 10.6, 0.014],
+          [0.665, s * 8.2,  0.011]
+        ];
+        drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, lowerLyre, 3, ['sunlit', 'ivory', 'amberMarble', 'sunlit'], {
+          leadW: R * 0.0040, patina: 0.30, glowBoost: 0.08
+        });
+
+        // 3b. Lacy white daisy-cradle ribbon curving delicately around each white daisy!
+        const daisyCradle = [
+          [0.442, s * 9.8,  0.012],
+          [0.486, s * 12.6, 0.014],
+          [0.542, s * 13.8, 0.014],
+          [0.612, s * 12.2, 0.013],
+          [0.646, s * 7.6,  0.013],
+          [0.630, s * 3.4,  0.011]
+        ];
+        drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, daisyCradle, 3, ['sunlit', 'ivory', 'sunlit'], {
+          leadW: R * 0.0036, patina: 0.26, glowBoost: 0.12
+        });
+
+        // 3c. ICONIC FLEUR-DE-LIS / FOUNTAIN VOLUTE SCROLLS flaring smoothly from the slender golden stalk!
+        // Sweeps up from r=0.63 beside the golden stem, arches out around r=0.86..0.92, curls into a tight ram's-horn volute!
+        const fountainPlume = [
+          [0.610, s * 1.9,  0.013],
+          [0.688, s * 2.4,  0.016],
+          [0.775, s * 3.4,  0.019],
+          [0.858, s * 4.8,  0.020],
+          [0.916, s * 7.8,  0.019],
+          [0.922, s * 12.2, 0.017],
+          [0.885, s * 14.5, 0.014],
+          [0.858, s * 12.4, 0.011]
+        ];
+        drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, fountainPlume, 3, ['sunlit', 'amberMarble', 'ivory', 'saffron', 'ivory'], {
+          leadW: R * 0.0042, patina: 0.34, radialDim: 0.14
+        });
+
+        // 3d. Outer flanking acanthus leaf arch curling from near mullion up over the outer flank of the terracotta rosette!
+        const outerFlankArch = [
+          [0.682, s * 19.6, 0.015],
+          [0.758, s * 20.4, 0.018],
+          [0.836, s * 20.2, 0.019],
+          [0.896, s * 18.4, 0.018],
+          [0.924, s * 15.0, 0.015],
+          [0.912, s * 11.4, 0.012]
+        ];
+        drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, outerFlankArch, 3, ['amberMarble', 'sunlit', 'ivory', 'amberMarble'], {
+          leadW: R * 0.0040, patina: 0.34, radialDim: 0.16
+        });
+
+        // 3e. Delicate secondary curling spiral tendrils & pearl cabochons along the filigree!
+        const innerSpiral = [
+          [0.700, s * 5.6, 0.011],
+          [0.755, s * 6.4, 0.012],
+          [0.818, s * 6.8, 0.011],
+          [0.855, s * 9.2, 0.010]
+        ];
+        drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, innerSpiral, 2, ['ivory', 'amberMarble'], {
+          leadW: R * 0.0034, patina: 0.28
+        });
+
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.665, s * 8.2,  0.014, 'sunlit');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.682, s * 17.8, 0.014, 'amberMarble');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.502, s * 19.2, 0.014, 'sunlit');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.868, s * 18.8, 0.013, 'ivory');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.608, s * 20.2, 0.012, 'saffron');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.946, s * 16.5, 0.013, 'amberMarble');
+        drawPearl(paintPane, cx, cy, R, baseRad, 0.948, s * 8.0,  0.013, 'sunlit');
+      }
+
+      // ---- 4. SLENDER GOLDEN TORCH STALK, EMERALD CLASP & CROWN CREST (a = 0 deg) ----
+      // Slender twin-ribbon saffron-gold stem (exact slender elegance of cat-patterns.jpg!)
+      for (const s of [-1, 1]) {
+        paintPane((ctx2) => polarWedgePath(ctx2, cx, cy, R, baseRad, 0.404, 0.550, s > 0 ? 0 : -1.25, s > 0 ? 1.25 : 0, 4),
+          'saffron', { leadW: R * 0.0038, patina: 0.30, radialDim: 0.06, glowBoost: 0.14 });
+        paintPane((ctx2) => polarWedgePath(ctx2, cx, cy, R, baseRad, 0.408, 0.546, s > 0 ? 1.25 : -2.3, s > 0 ? 2.3 : -1.25, 4),
+          'sunlit', { leadW: R * 0.0032, patina: 0.24, radialDim: 0.06, glowBoost: 0.12 });
+
+        // Slender upper golden lance rising cleanly between the two arched fountain scrolls!
+        paintPane((ctx2) => {
+          const [x0, y0] = pXY(cx, cy, R, baseRad, 0.578, 0);
+          const [x1, y1] = pXY(cx, cy, R, baseRad, 0.578, s * 1.45);
+          const [x2, y2] = pXY(cx, cy, R, baseRad, 0.720, s * 1.85);
+          const [x3, y3] = pXY(cx, cy, R, baseRad, 0.855, s * 0.95);
+          const [x4, y4] = pXY(cx, cy, R, baseRad, 0.885, 0);
+          ctx2.moveTo(x0, y0); ctx2.lineTo(x1, y1);
+          ctx2.quadraticCurveTo(x2, y2, x3, y3);
+          ctx2.lineTo(x4, y4);
+        }, 'saffron', { leadW: R * 0.0038, patina: 0.30, radialDim: 0.10, glowBoost: 0.10 });
+      }
+
+      // Delicate scalloped floral crown crest kissing the outer rim at a = 0 deg (r = 0.87..0.955)
+      for (const s of [-1, 1]) {
+        paintPane((ctx2) => {
+          const [x0, y0] = pXY(cx, cy, R, baseRad, 0.872, 0);
+          const [x1, y1] = pXY(cx, cy, R, baseRad, 0.905, s * 3.8);
+          const [x2, y2] = pXY(cx, cy, R, baseRad, 0.950, s * 2.6);
+          const [x3, y3] = pXY(cx, cy, R, baseRad, 0.956, 0);
+          ctx2.moveTo(x0, y0);
+          ctx2.quadraticCurveTo(x1, y1, x2, y2);
+          ctx2.quadraticCurveTo(x3, y3, x3, y3);
+        }, 'amberMarble', { leadW: R * 0.0038, patina: 0.34, radialDim: 0.16 });
+      }
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.916, 0, 0.020, 'saffron', R * 0.0040);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.948, 0, 0.013, 'sunlit', R * 0.0034);
+
+      // ---- 5. CRISP VIRIDIAN / EMERALD CLASP CROSSBAR (r = 0.562, a = 0) ----
+      for (const s of [-1, 1]) {
+        paintPane((ctx2) => {
+          const [x0, y0] = pXY(cx, cy, R, baseRad, 0.549, s * 1.0);
+          const [x1, y1] = pXY(cx, cy, R, baseRad, 0.556, s * 4.2);
+          const [x2, y2] = pXY(cx, cy, R, baseRad, 0.573, s * 4.0);
+          const [x3, y3] = pXY(cx, cy, R, baseRad, 0.576, s * 1.0);
+          ctx2.moveTo(x0, y0); ctx2.lineTo(x1, y1); ctx2.lineTo(x2, y2); ctx2.lineTo(x3, y3);
+        }, 'emerald', { leadW: R * 0.0038, patina: 0.30, radialDim: 0.04, tint: 'rgba(46, 134, 98, 0.22)' });
+      }
+      paintPane((ctx2) => {
+        const [ex, ey] = pXY(cx, cy, R, baseRad, 0.562, 0);
+        ctx2.arc(ex, ey, R * 0.016, 0, Math.PI * 2);
+      }, 'emerald', { leadW: R * 0.0040, patina: 0.32, radialDim: 0.02, tint: 'rgba(54, 152, 110, 0.26)' });
+
+      // ---- 6. TWIN DELICATE WHITE DAISIES (r = 0.566, a = ±8.0 deg) ----
+      drawWhiteDaisy(paintPane, cx, cy, R, baseRad, 0.566, -8.0, 0.049, rand);
+      drawWhiteDaisy(paintPane, cx, cy, R, baseRad, 0.566, +8.0, 0.049, rand);
+
+      // ---- 7. TWIN RICH TERRACOTTA / CORAL-ROSE MEDALLIONS (r = 0.785, a = ±10.6 deg) ----
+      const vLeft  = (sec * 2) % 3;
+      const vRight = (sec * 2 + 1) % 3;
+      drawTerracottaRosette(paintPane, cx, cy, R, baseRad, 0.785, -10.6, 0.072, vLeft, rand);
+      drawTerracottaRosette(paintPane, cx, cy, R, baseRad, 0.785, +10.6, 0.072, vRight, rand);
+    }
+
+    // ---- 8. SUBTLE AUTHENTIC IRON SADDLE REINFORCEMENT WIRES ----
+    c.save();
+    c.strokeStyle = 'rgba(12, 8, 6, 0.44)';
+    c.lineWidth = R * 0.0030;
+    c.beginPath();
+    c.moveTo(cx - R * 0.74, cy - R * 0.46);
+    c.quadraticCurveTo(cx - R * 0.16, cy - R * 0.50, cx + R * 0.03, cy - R * 0.74);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(cx - R * 0.02, cy - R * 0.74);
+    c.quadraticCurveTo(cx + R * 0.11, cy - R * 0.62, cx + R * 0.08, cy - R * 0.40);
+    c.stroke();
+    c.restore();
+
+    // ---- 9. EIGHT BOLD JET-BLACK RADIAL STRUCTURAL MULLIONS ----
+    const mullionW = R * 0.0235;
+    for (let i = 0; i < 8; i++) {
+      const a = i * 45 * DEG;
+      const x0 = cx + Math.cos(a) * R * 0.390;
+      const y0 = cy + Math.sin(a) * R * 0.390;
+      const x1 = cx + Math.cos(a) * R * 0.974;
+      const y1 = cy + Math.sin(a) * R * 0.974;
+
+      c.strokeStyle = '#040303';
+      c.lineWidth = mullionW;
+      c.lineCap = 'butt';
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x1, y1);
+      c.stroke();
+
+      c.strokeStyle = 'rgba(42, 30, 20, 0.28)';
+      c.lineWidth = mullionW * 0.20;
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(x1, y1);
+      c.stroke();
+    }
+
+    c.restore();
+    return cnv;
+  }
+
+  // -------------------------------------------------------------------------
+  // BAKE LAYER B: LUMINOUS INNER MEDALLION ROSETTE (r = 0.095 to 0.386)
+  // Radiant sunlit ivory core + 8 vibrant golden-orange scalloped palmette fans!
+  // -------------------------------------------------------------------------
+  function bakeInnerMedallion(size) {
+    const cnv = document.createElement('canvas');
+    cnv.width = size;
+    cnv.height = size;
+    const c = cnv.getContext('2d');
+    const cx = size / 2, cy = size / 2;
+    const R = size * 0.485 / 0.42;
+    const { paintPane } = makePanePainter(c, cx, cy, R, 8803);
+
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R * 0.386, 0, Math.PI * 2);
+    c.clip();
+
+    // 1. Brilliant sunlit near-white background panes
+    for (let i = 0; i < 16; i++) {
+      const a0 = i * 22.5, a1 = (i + 1) * 22.5;
+      paintPane((ctx2) => polarWedgePath(ctx2, cx, cy, R, 0, 0.10, 0.24, a0, a1, 4),
+        'sunlit', { leadW: R * 0.0028, patina: 0.18, radialDim: 0.0, glowBoost: 0.24 });
+      paintPane((ctx2) => polarWedgePath(ctx2, cx, cy, R, 0, 0.24, 0.386, a0, a1, 5),
+        'sunlit', { leadW: R * 0.0030, patina: 0.22, radialDim: 0.04, glowBoost: 0.18 });
+    }
+
+    // 2. Delicate white scalloped lace arches lining inner hoop (r = 0.335..0.385)
+    for (let i = 0; i < 32; i++) {
+      const a0 = i * 11.25, a1 = (i + 1) * 11.25, aMid = (a0 + a1) * 0.5;
+      paintPane((ctx2) => {
+        const [x0, y0] = pXY(cx, cy, R, 0, 0.384, a0);
+        const [xm, ym] = pXY(cx, cy, R, 0, 0.334, aMid);
+        const [x1, y1] = pXY(cx, cy, R, 0, 0.384, a1);
+        ctx2.moveTo(x0, y0);
+        ctx2.quadraticCurveTo(xm, ym, x1, y1);
+      }, i % 2 === 0 ? 'sunlit' : 'ivory', {
+        leadW: R * 0.0032, patina: 0.24, radialDim: 0.04, glowBoost: 0.14
+      });
+    }
+
+    // 3. EIGHT VIBRANT GOLDEN-AMBER / HONEY-ORANGE SCALLOPED PALMETTE FANS (Exact photo craft!)
+    for (let k = 0; k < 8; k++) {
+      const baseRad = (k * 45 + 22.5) * DEG;
+
+      // Graceful curved radiating golden-saffron shell lobes fanning outward from a crimson-amber heart!
+      const fingers = [
+        { a: -14.2, w: 3.1, r0: 0.205, r1: 0.305, bend: -2.8, mat: 'saffron', tint: 'rgba(218, 126, 18, 0.24)' },
+        { a:  -7.4, w: 3.5, r0: 0.195, r1: 0.334, bend: -1.4, mat: 'saffron', tint: 'rgba(238, 152, 22, 0.28)' },
+        { a:   0.0, w: 4.0, r0: 0.188, r1: 0.354, bend:  0.0, mat: 'saffron', tint: 'rgba(246, 166, 26, 0.30)' },
+        { a:  +7.4, w: 3.5, r0: 0.195, r1: 0.334, bend: +1.4, mat: 'saffron', tint: 'rgba(238, 152, 22, 0.28)' },
+        { a: +14.2, w: 3.1, r0: 0.205, r1: 0.305, bend: +2.8, mat: 'saffron', tint: 'rgba(218, 126, 18, 0.24)' }
+      ];
+
+      for (const f of fingers) {
+        paintPane((ctx2) => {
+          const [x0, y0] = pXY(cx, cy, R, baseRad, f.r0, f.a - f.w * 0.45);
+          const [xmL, ymL] = pXY(cx, cy, R, baseRad, (f.r0 + f.r1) * 0.55, f.a - f.w * 0.9 + f.bend * 0.4);
+          const [x1, y1] = pXY(cx, cy, R, baseRad, f.r1 - 0.014, f.a - f.w * 1.1 + f.bend);
+          const [xt, yt] = pXY(cx, cy, R, baseRad, f.r1 + 0.018, f.a + f.bend);
+          const [x2, y2] = pXY(cx, cy, R, baseRad, f.r1 - 0.014, f.a + f.w * 1.1 + f.bend);
+          const [xmR, ymR] = pXY(cx, cy, R, baseRad, (f.r0 + f.r1) * 0.55, f.a + f.w * 0.9 + f.bend * 0.4);
+          const [x3, y3] = pXY(cx, cy, R, baseRad, f.r0, f.a + f.w * 0.45);
+          ctx2.moveTo(x0, y0);
+          ctx2.quadraticCurveTo(xmL, ymL, x1, y1);
+          ctx2.quadraticCurveTo(xt, yt, x2, y2);
+          ctx2.quadraticCurveTo(xmR, ymR, x3, y3);
+        }, f.mat, {
+          leadW: R * 0.0040, patina: 0.40, radialDim: 0.02, glowBoost: 0.08, tint: f.tint, texScale: 0.58
+        });
+      }
+
+      // Iconic crimson-ruby / burnt-terracotta jewel heart tucked at the base of every golden palmette!
+      paintPane((ctx2) => {
+        const [x0, y0] = pXY(cx, cy, R, baseRad, 0.165, 0);
+        const [x1, y1] = pXY(cx, cy, R, baseRad, 0.212, -8.5);
+        const [xm, ym] = pXY(cx, cy, R, baseRad, 0.232, 0);
+        const [x2, y2] = pXY(cx, cy, R, baseRad, 0.212, +8.5);
+        ctx2.moveTo(x0, y0);
+        ctx2.quadraticCurveTo(x1, y1, xm, ym);
+        ctx2.quadraticCurveTo(x2, y2, x0, y0);
+      }, 'rubyHeart', { leadW: R * 0.0042, patina: 0.36, radialDim: 0.0, glowBoost: 0.08, tint: 'rgba(186, 38, 22, 0.24)' });
+
+      // Crisp lacy ivory/gold pearls framing the palmette crown & inner lace
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.364, 0,     0.015, 'saffron', R * 0.0038);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.354, -9.8,  0.014, 'sunlit',  R * 0.0036);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.354, +9.8,  0.014, 'sunlit',  R * 0.0036);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.168, -11.5, 0.013, 'sunlit',  R * 0.0034);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.168, +11.5, 0.013, 'sunlit',  R * 0.0034);
+    }
+
+    // 4. EIGHT LACY WHITE SCROLL DIVIDERS & PEARL CHAINS (at 0, 45, 90, ... deg)
+    for (let k = 0; k < 8; k++) {
+      const baseRad = k * 45 * DEG;
+      for (const s of [-1, 1]) {
+        const scrollPts = [
+          [0.165, s * 1.4, 0.010],
+          [0.228, s * 5.2, 0.013],
+          [0.298, s * 6.8, 0.013],
+          [0.345, s * 3.6, 0.011]
+        ];
+        drawSegmentedRibbon(paintPane, cx, cy, R, baseRad, scrollPts, 3, ['sunlit', 'ivory'], {
+          leadW: R * 0.0034, patina: 0.24, radialDim: 0.02, glowBoost: 0.16
+        });
+      }
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.256, 0, 0.015, 'sunlit',  R * 0.0034);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.318, 0, 0.017, 'sunlit',  R * 0.0034);
+      drawPearl(paintPane, cx, cy, R, baseRad, 0.195, 0, 0.013, 'saffron', R * 0.0034);
+    }
+
+    // 5. INNER LACY CLOUD-PEARL RING (r = 0.105..0.162)
+    for (let i = 0; i < 16; i++) {
+      const a0 = i * 22.5, a1 = (i + 1) * 22.5, aMid = (a0 + a1) * 0.5;
+      paintPane((ctx2) => {
+        const [x0, y0] = pXY(cx, cy, R, 0, 0.105, a0);
+        const [x1, y1] = pXY(cx, cy, R, 0, 0.148, a0 + 3);
+        const [xm, ym] = pXY(cx, cy, R, 0, 0.168, aMid);
+        const [x2, y2] = pXY(cx, cy, R, 0, 0.148, a1 - 3);
+        const [x3, y3] = pXY(cx, cy, R, 0, 0.105, a1);
+        ctx2.moveTo(x0, y0); ctx2.lineTo(x1, y1);
+        ctx2.quadraticCurveTo(xm, ym, x2, y2);
+        ctx2.lineTo(x3, y3);
+      }, 'sunlit', {
+        leadW: R * 0.0032, patina: 0.20, radialDim: 0.0, glowBoost: 0.24
+      });
+    }
+
+    c.restore();
+    return cnv;
+  }
+
+  // -------------------------------------------------------------------------
+  // BAKE LAYER C: RADIANT CENTRAL CRYSTAL STAR-FLOWER CORE (r = 0.0..0.114)
+  // -------------------------------------------------------------------------
+  function bakeCoreRosette(size) {
+    const cnv = document.createElement('canvas');
+    cnv.width = size;
+    cnv.height = size;
+    const c = cnv.getContext('2d');
+    const cx = size / 2, cy = size / 2;
+    const R = size * 0.485 / 0.13;
+    const { paintPane } = makePanePainter(c, cx, cy, R, 9973);
+
+    for (let i = 0; i < 8; i++) {
+      const a0 = i * 45 - 22.5, a1 = i * 45 + 22.5, aMid = i * 45;
+      paintPane((ctx2) => {
+        const [x0, y0] = pXY(cx, cy, R, 0, 0.036, a0);
+        const [x1, y1] = pXY(cx, cy, R, 0, 0.095, a0 + 5);
+        const [xm, ym] = pXY(cx, cy, R, 0, 0.114, aMid);
+        const [x2, y2] = pXY(cx, cy, R, 0, 0.095, a1 - 5);
+        const [x3, y3] = pXY(cx, cy, R, 0, 0.036, a1);
+        ctx2.moveTo(x0, y0); ctx2.lineTo(x1, y1);
+        ctx2.quadraticCurveTo(xm, ym, x2, y2);
+        ctx2.lineTo(x3, y3);
+      }, i % 2 === 0 ? 'sunlit' : 'saffron', {
+        leadW: R * 0.0032, patina: 0.20, radialDim: 0.0, glowBoost: 0.28
+      });
+    }
+    paintPane((ctx2) => ctx2.arc(cx, cy, R * 0.038, 0, Math.PI * 2), 'sunlit', {
+      leadW: R * 0.0034, patina: 0.18, radialDim: 0.0, glowBoost: 0.30
+    });
+    return cnv;
+  }
+
+  // Bake all three concentric stained glass rings once at crisp resolution
+  const outerWheelCanvas = bakeOuterWheel(1400);
+  const innerRingCanvas  = bakeInnerMedallion(660);
+  const coreStarCanvas   = bakeCoreRosette(240);
+
+  // Offscreen live light buffer (96x96) for TRUE real-time fur rim backlighting + bloom
+  const LIGHT_RES = 96;
+  const lightCanvas = document.createElement('canvas');
+  lightCanvas.width = LIGHT_RES;
+  lightCanvas.height = LIGHT_RES;
+  const lightCtx = lightCanvas.getContext('2d', { willReadFrequently: true });
+  let lightPixels = null;
+
+  // Offscreen optical halation bloom buffers (zero ctx.filter — double bilinear optical bloom!)
+  const BLOOM_SMALL = 36;
+  const bloomSmallCanvas = document.createElement('canvas');
+  bloomSmallCanvas.width = BLOOM_SMALL;
+  bloomSmallCanvas.height = BLOOM_SMALL;
+  const bloomSmallCtx = bloomSmallCanvas.getContext('2d');
+
+  const BLOOM_RES = 128;
+  const bloomCanvas = document.createElement('canvas');
+  bloomCanvas.width = BLOOM_RES;
+  bloomCanvas.height = BLOOM_RES;
+  const bloomCtx = bloomCanvas.getContext('2d');
+
+  // Offscreen half-res smoky depth-of-field cat fur halo buffer (ultra-fast 60fps Gaussian coat!)
+  const HALO_RES = 220;
+  const haloCanvas = document.createElement('canvas');
+  haloCanvas.width = HALO_RES;
+  haloCanvas.height = HALO_RES;
+  const haloCtx = haloCanvas.getContext('2d');
+
+  // Soft sunlit sky-cloud modulation canvas (bright luminous range [195..255] so glass stays crisp & bright!)
+  const cloudCanvas = document.createElement('canvas');
+  cloudCanvas.width = 256;
+  cloudCanvas.height = 256;
+  {
+    const cg = cloudCanvas.getContext('2d');
+    const cimg = cg.createImageData(256, 256);
+    const cd = cimg.data;
+    const cn = createNoise2D(5519);
+    for (let y = 0; y < 256; y++) {
+      for (let x = 0; x < 256; x++) {
+        const v = cn.fbm((x / 256) * 4, (y / 256) * 4, 4);
+        const lum = Math.max(185, Math.min(255, Math.floor(190 + v * 65)));
+        const idx = (y * 256 + x) * 4;
+        cd[idx] = lum; cd[idx + 1] = lum; cd[idx + 2] = lum; cd[idx + 3] = 255;
+      }
+    }
+    cg.putImageData(cimg, 0, 0);
+  }
+
+  // =========================================================================
+  // 4. LIGHTING MOODS, CONTINUOUS SCENE STATE & ROTATION SPEED CONTROLS
+  // =========================================================================
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  const MOODS = [
+    {
+      name: 'Daylight',
+      coreGlow: 'rgba(255, 252, 238, 0.44)',
+      sunTint: 'rgba(255, 246, 222, 0.20)',
+      gradeMultiply: null,
+      gradeScreen: 'rgba(255, 248, 232, 0.05)',
+      bloomAlpha: 0.28,
+      eyeTint: [198, 198, 178],
+      earFurTint: [132, 128, 120],
+      moteColor: [255, 248, 224],
+      // Warm cathedral Dorian / Lydian nocturnal chords
+      chords: [[50, 57, 62, 65], [48, 55, 60, 64], [46, 53, 57, 62], [45, 52, 57, 64]],
+      chordDur: 6.4
+    },
+    {
+      name: 'Golden Hour',
+      coreGlow: 'rgba(255, 208, 124, 0.50)',
+      sunTint: 'rgba(255, 168, 74, 0.34)',
+      gradeMultiply: 'rgba(255, 206, 146, 0.42)',
+      gradeScreen: 'rgba(255, 142, 48, 0.14)',
+      bloomAlpha: 0.34,
+      eyeTint: [226, 196, 130],
+      earFurTint: [148, 132, 114],
+      moteColor: [255, 216, 144],
+      chords: [[53, 60, 64, 67], [50, 57, 62, 64], [48, 55, 59, 64], [53, 57, 60, 69]],
+      chordDur: 6.0
+    },
+    {
+      name: 'Moonlit Vigil',
+      coreGlow: 'rgba(182, 218, 255, 0.36)',
+      sunTint: 'rgba(116, 168, 238, 0.28)',
+      gradeMultiply: 'rgba(118, 154, 212, 0.72)',
+      gradeScreen: 'rgba(72, 124, 210, 0.14)',
+      bloomAlpha: 0.28,
+      eyeTint: [194, 234, 206],
+      earFurTint: [122, 136, 156],
+      moteColor: [204, 230, 255],
+      chords: [[52, 59, 62, 66], [48, 55, 59, 62], [47, 54, 59, 62], [45, 52, 57, 64]],
+      chordDur: 6.8
+    }
+  ];
+
+  const state = {
+    paused: false,
+    moodIdx: 0,
+    t: 0,
+    outerAngle: 0,
+    innerAngle: 0,
+    coreAngle: 0,
+    // User-controllable disc speeds + tactile spin inertia!
+    masterSpeed: 1.0,
+    outerRatio: 1.0,
+    innerRatio: -1.0,
+    coreRatio: 1.0,
+    outerSpinVel: 0,
+    innerSpinVel: 0,
+    coreSpinVel: 0,
+    resetting: false,
+    flash: 0,
+
+    // Rich pointer & gesture tracking (hover, hold-pet, hold-lure, drag-spin, fast-swipe)
+    ptr: {
+      x: -9999, y: -9999,
+      nx: 0, ny: 0,
+      px: 0, py: 0,
+      vx: 0, vy: 0, speed: 0,
+      active: false,
+      down: false,
+      downTime: 0,
+      holdDur: 0,
+      moved: 0,
+      mode: 'hover', // 'hover' | 'pet' | 'lure' | 'spin'
+      petZone: null, // 'head' | 'chin' | 'ear' | 'back' | 'tail'
+      lastMoveT: -10,
+      lastTapT: -10,
+      lastTapX: 0, lastTapY: 0,
+      prevSpinAng: 0,
+      hoverZone: null
+    },
+
+    W: 800,
+    H: 800,
+    cx: 400,
+    cy: 400,
+    R: 370
+  };
+
+  // =========================================================================
+  // 4B. CATHEDRAL & FELINE PROCEDURAL WEB AUDIO ENGINE (Inspired by flowers.html)
+  // =========================================================================
+  const SND = {
+    ctx: null,
+    on: false,
+    volume: 0.75,
+    chordI: 0,
+    nextChord: 0,
+    curChord: [50, 57, 62, 65],
+    lastNote: 0,
+    lastWhoosh: 0,
+    lastChime: 0,
+    lastMeow: -10,
+    lastTrill: -10,
+    arpT: 0.8,
+    energy: 0,
+    purrLevel: 0,
+    purrTarget: 0,
+
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const c = this.ctx = new AC();
+      const t = c.currentTime;
+
+      const master = this.master = c.createGain();
+      master.gain.value = 0;
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3.5;
+      comp.attack.value = 0.008; comp.release.value = 0.28;
+      master.connect(comp);
+      comp.connect(c.destination);
+
+      // Cathedral impulse-response reverb (3.8s warm stone acoustics)
+      const len = Math.floor(c.sampleRate * 3.8);
+      const ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const x = i / len;
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.5) * (i < 220 ? i / 220 : 1);
+        }
+      }
+      const rv = this.rev = c.createConvolver();
+      rv.buffer = ir;
+      const rvg = c.createGain(); rvg.gain.value = 0.78;
+      rv.connect(rvg); rvg.connect(master);
+
+      // Warm nocturnal cathedral pad bus
+      this.padBus = c.createGain(); this.padBus.gain.value = 0;
+      const lp = this.padLP = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 1800; lp.Q.value = 0.45;
+      this.padBus.connect(lp); lp.connect(master);
+      const ps = c.createGain(); ps.gain.value = 0.42; lp.connect(ps); ps.connect(rv);
+
+      // Interactive crystal / harp FX bus
+      this.fx = c.createGain(); this.fx.connect(master);
+      const fs = c.createGain(); fs.gain.value = 0.62; this.fx.connect(fs); fs.connect(rv);
+
+      // 4 detuned harmonic organ-string pad voices
+      const wave = c.createPeriodicWave(
+        new Float32Array([0, 0, 0, 0, 0, 0]),
+        new Float32Array([0, 1, 0.22, 0.08, 0.035, 0.015])
+      );
+      this.voices = [];
+      for (let i = 0; i < 4; i++) {
+        const g = c.createGain(); g.gain.value = 0.085;
+        const pan = c.createStereoPanner(); pan.pan.value = (i - 1.5) * 0.34;
+        g.connect(pan); pan.connect(this.padBus);
+        const o1 = c.createOscillator(), o2 = c.createOscillator();
+        o1.setPeriodicWave(wave); o2.setPeriodicWave(wave);
+        o1.frequency.value = 220; o2.frequency.value = 220.6;
+        o1.connect(g); o2.connect(g); o1.start(t); o2.start(t);
+        this.voices.push({ o1, o2, g });
+      }
+
+      // Shimmering high harmonic air voice
+      const ao = this.airO = c.createOscillator(); ao.type = 'sine';
+      const ag = this.airG = c.createGain(); ag.gain.value = 0;
+      const trem = c.createOscillator(); trem.frequency.value = 0.24;
+      const tg = c.createGain(); tg.gain.value = 0.010;
+      trem.connect(tg); tg.connect(ag.gain);
+      ao.connect(ag); ag.connect(this.padBus); ao.start(t); trem.start(t);
+
+      // Deep cathedral sub-bass warmth
+      const bo = this.bassO = c.createOscillator(); bo.type = 'sine'; bo.frequency.value = 55;
+      const bg = this.bassG = c.createGain(); bg.gain.value = 0;
+      const bl = c.createBiquadFilter(); bl.type = 'lowpass'; bl.frequency.value = 150;
+      bo.connect(bg); bg.connect(bl); bl.connect(master); bo.start(t);
+
+      // Shared white noise buffer for glass sparkles, swipes, fur rustle & purr breath
+      const nb = this.noise = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      const nd = nb.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+      // ---- CONTINUOUS REALISTIC FELINE PURR ENGINE ----
+      // Real cat purrs rumble at 25–28Hz modulated by breathing, shaped through warm chest formants!
+      this.purrGain = c.createGain(); this.purrGain.gain.value = 0;
+      const purrOsc = this.purrOsc = c.createOscillator();
+      purrOsc.type = 'sawtooth';
+      purrOsc.frequency.value = 26.5;
+      const purrSub = this.purrSub = c.createOscillator();
+      purrSub.type = 'triangle';
+      purrSub.frequency.value = 53.0;
+      const purrMix = c.createGain(); purrMix.gain.value = 0.55;
+      const purrBP1 = c.createBiquadFilter(); purrBP1.type = 'bandpass'; purrBP1.frequency.value = 128; purrBP1.Q.value = 2.4;
+      const purrBP2 = c.createBiquadFilter(); purrBP2.type = 'bandpass'; purrBP2.frequency.value = 295; purrBP2.Q.value = 3.0;
+      const purrLP  = c.createBiquadFilter(); purrLP.type  = 'lowpass';  purrLP.frequency.value  = 520;
+      // Soft velvety breath rumble paired with the 26Hz vocal fold pulse
+      const purrN = c.createBufferSource(); purrN.buffer = this.noise; purrN.loop = true;
+      const purrNG = c.createGain(); purrNG.gain.value = 0.14;
+      const purrNLP = c.createBiquadFilter(); purrNLP.type = 'bandpass'; purrNLP.frequency.value = 210; purrNLP.Q.value = 1.6;
+      purrN.connect(purrNLP); purrNLP.connect(purrNG); purrNG.connect(this.purrGain);
+
+      purrOsc.connect(purrMix); purrSub.connect(purrMix);
+      purrMix.connect(purrBP1); purrMix.connect(purrBP2);
+      purrBP1.connect(purrLP); purrBP2.connect(purrLP);
+      purrLP.connect(this.purrGain);
+      const purrPan = c.createStereoPanner(); purrPan.pan.value = -0.18;
+      this.purrGain.connect(purrPan); purrPan.connect(master);
+
+      purrOsc.start(t); purrSub.start(t); purrN.start(t);
+
+      // Sustained crystalline lure hum (when click-holding a glowing firefly orb on glass)
+      this.lureGain = c.createGain(); this.lureGain.gain.value = 0;
+      const lureO1 = this.lureO1 = c.createOscillator(); lureO1.type = 'sine'; lureO1.frequency.value = 587.3;
+      const lureO2 = this.lureO2 = c.createOscillator(); lureO2.type = 'sine'; lureO2.frequency.value = 880.0;
+      const lurePan = this.lurePan = c.createStereoPanner();
+      lureO1.connect(this.lureGain);
+      const l2g = c.createGain(); l2g.gain.value = 0.35; lureO2.connect(l2g); l2g.connect(this.lureGain);
+      this.lureGain.connect(lurePan); lurePan.connect(this.fx);
+      lureO1.start(t); lureO2.start(t);
+
+      this.nextChord = t + 0.08;
+    },
+
+    setOn(on) {
+      this.on = on;
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      if (on) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.master.gain.setTargetAtTime(this.volume * 1.15, t, 0.35);
+      } else {
+        this.master.gain.setTargetAtTime(0, t, 0.14);
+      }
+    },
+
+    setVolume(v) {
+      this.volume = clamp(v, 0, 1);
+      if (this.ctx && this.on) {
+        this.master.gain.setTargetAtTime(this.volume * 1.15, this.ctx.currentTime, 0.12);
+      }
+    },
+
+    chord() {
+      const m = MOODS[state.moodIdx];
+      return m.chords[this.chordI % m.chords.length];
+    },
+
+    scaleNote(frac) {
+      const ch = this.curChord || this.chord();
+      const s = [...ch.map(n => n + 12), ...ch.map(n => n + 24), ...ch.map(n => n + 36)].sort((a, b) => a - b);
+      return s[clamp(Math.floor(frac * s.length), 0, s.length - 1)];
+    },
+
+    update(dt, breathAmt, spinSpeed) {
+      if (!this.ctx) return;
+      const c = this.ctx, t = c.currentTime;
+      const m = MOODS[state.moodIdx];
+      if (t >= this.nextChord) {
+        const ch = this.chord();
+        this.nextChord = t + m.chordDur;
+        this.voices.forEach((v, i) => {
+          const f = mtof(ch[i]);
+          v.o1.frequency.setTargetAtTime(f, t, 0.16);
+          v.o2.frequency.setTargetAtTime(f * 1.0028 + 0.25, t, 0.16);
+        });
+        this.airO.frequency.setTargetAtTime(mtof(ch[3] + 12), t, 0.25);
+        let root = ch[0] - 12; while (root > 46) root -= 12;
+        this.bassO.frequency.setTargetAtTime(mtof(root), t, 0.2);
+        this.curChord = ch;
+        this.chordI++;
+      }
+
+      const active = this.on ? 1 : 0;
+      this.padBus.gain.setTargetAtTime(active * 0.52, t, 0.45);
+      this.airG.gain.setTargetAtTime(active * (0.016 + this.energy * 0.014), t, 0.5);
+      this.bassG.gain.setTargetAtTime(active * (0.012 + this.energy * 0.012), t, 0.35);
+      const lpFreq = clamp(1500 + this.energy * 2600 + Math.abs(spinSpeed) * 900, 900, 6200);
+      this.padLP.frequency.setTargetAtTime(lpFreq, t, 0.15);
+
+      // Gentle ambient stained-glass music-box glints
+      this.arpT -= dt;
+      if (this.on && this.arpT <= 0) {
+        this.arpT = 0.55 + Math.random() * 0.7;
+        if (Math.random() < 0.22 + Math.min(0.35, Math.abs(spinSpeed) * 0.18)) {
+          const ch = this.curChord || this.chord();
+          this.ping(ch[(Math.random() * 4) | 0] + 24 + (Math.random() < 0.35 ? 12 : 0), 0.022 + Math.random() * 0.02, (Math.random() - 0.5) * 0.85, true);
+        }
+      }
+
+      // Real-time breathing-modulated Feline Purr!
+      this.purrLevel += (this.purrTarget - this.purrLevel) * Math.min(1, dt * 3.8);
+      if (this.purrGain) {
+        // Real cats purr on both inhale & exhale with a warm swell each cycle!
+        const breathPulse = 0.58 + 0.42 * Math.sin(breathAmt * Math.PI);
+        const pGain = active * this.purrLevel * 0.34 * breathPulse;
+        this.purrGain.gain.setTargetAtTime(pGain, t, 0.08);
+        this.purrOsc.frequency.setTargetAtTime(25.2 + breathAmt * 2.4, t, 0.12);
+        this.purrSub.frequency.setTargetAtTime(50.4 + breathAmt * 4.8, t, 0.12);
+      }
+
+      // Held Firefly Lure harmonic hum
+      const lureOn = (state.ptr.down && state.ptr.mode === 'lure') ? 1 : 0;
+      if (this.lureGain) {
+        this.lureGain.gain.setTargetAtTime(active * lureOn * 0.055, t, 0.09);
+        if (lureOn) {
+          const frac = clamp(1 - (state.ptr.ny + 1) * 0.5, 0, 1);
+          const f = mtof(this.scaleNote(frac));
+          this.lureO1.frequency.setTargetAtTime(f, t, 0.08);
+          this.lureO2.frequency.setTargetAtTime(f * 1.5, t, 0.08);
+          this.lurePan.pan.setTargetAtTime(clamp(state.ptr.nx, -0.9, 0.9), t, 0.06);
+        }
+      }
+
+      this.energy *= Math.exp(-dt * 1.3);
+    },
+
+    // Stained-glass crystalline bell chime (like flowers.html SND.ping)
+    ping(midi, vel, pan = 0, quiet = false) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (!quiet && t - this.lastNote < 0.042) return;
+      if (!quiet) this.lastNote = t;
+      const f = mtof(midi);
+      const out = c.createGain(); out.gain.value = vel;
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      out.connect(p); p.connect(this.fx);
+      for (const [r, a, d] of [[1, 1, 2.5], [2.61, 0.28, 1.35], [4.53, 0.12, 0.72], [6.1, 0.045, 0.36]]) {
+        if (f * r > 15000) continue;
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * r;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+      }
+      if (!quiet) {
+        const n = c.createBufferSource(); n.buffer = this.noise;
+        const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 4800;
+        const ng = c.createGain();
+        ng.gain.setValueAtTime(0.16, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.032);
+        n.connect(hp); hp.connect(ng); ng.connect(out); n.start(t, Math.random() * 0.8, 0.05);
+      }
+    },
+
+    // Warm plucked cathedral harp (for terracotta rosettes & golden palmettes)
+    pluck(midi, vel, pan = 0, when = 0, dark = false) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime + when;
+      const f = mtof(midi);
+      const out = c.createGain(); out.gain.value = vel;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = dark ? 1150 : 3200;
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      out.connect(lp); lp.connect(p); p.connect(this.fx);
+      for (const [r, a, d, type] of [[1, 1, 1.0, 'triangle'], [2, 0.34, 0.45, 'sine'], [3.01, 0.12, 0.24, 'sine']]) {
+        const o = c.createOscillator(); o.type = type; o.frequency.value = f * r;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+      }
+    },
+
+    // Emerald stained-glass singing-bowl shimmer chime
+    chime(midi, vel = 0.075, pan = 0) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t - this.lastChime < 0.07) return;
+      this.lastChime = t;
+      const f = mtof(midi);
+      const out = c.createGain(); out.gain.value = vel;
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      out.connect(p); p.connect(this.fx);
+      for (const [r, a, d] of [[1, 0.9, 2.8], [2.003, 0.42, 2.2], [2.998, 0.16, 1.4]]) {
+        const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f * r;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.028);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.05);
+      }
+    },
+
+    boom(vel = 0.14) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      const o = c.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.72);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.9);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 2.0);
+      this.whoosh(0.85, 0.09, 900, 220);
+    },
+
+    whoosh(dur = 0.35, vel = 0.06, f0 = 2800, f1 = 620, pan = 0) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t - this.lastWhoosh < 0.11) return;
+      this.lastWhoosh = t;
+      const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.6;
+      bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      n.connect(bp); bp.connect(g); g.connect(p); p.connect(this.fx);
+      n.start(t); n.stop(t + dur + 0.05);
+    },
+
+    tick(val) {
+      if (!this.ctx || !this.on) return;
+      const ch = this.curChord || this.chord();
+      this.ping(ch[(Math.abs(Math.round(val * 10)) % 4)] + 36, 0.028, 0, true);
+    },
+
+    strum() {
+      const ch = this.curChord || this.chord();
+      const notes = [...ch.map(n => n + 12), ...ch.map(n => n + 24)];
+      notes.forEach((n, i) => this.pluck(n, 0.095, -0.65 + i * 0.18, i * 0.062));
+      this.boom(0.11);
+      this.energy = Math.min(1, this.energy + 0.55);
+    },
+
+    // ---- AFFECTIONATE FELINE GREETING TRILL ("mrrp?") ----
+    trill(vel = 0.09) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t - this.lastTrill < 0.75) return;
+      this.lastTrill = t;
+      const dur = 0.34;
+      const o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(340, t);
+      o.frequency.exponentialRampToValueAtTime(640, t + dur * 0.75);
+      o.frequency.exponentialRampToValueAtTime(590, t + dur);
+      // 27Hz throat-roll FM vibrato!
+      const vib = c.createOscillator(); vib.frequency.value = 27;
+      const vg = c.createGain(); vg.gain.value = 42;
+      vib.connect(vg); vg.connect(o.frequency);
+      const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 4.2;
+      f1.frequency.setValueAtTime(720, t); f1.frequency.exponentialRampToValueAtTime(1420, t + dur);
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.045);
+      g.gain.setValueAtTime(vel * 0.9, t + dur * 0.65);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const pan = c.createStereoPanner(); pan.pan.value = -0.16;
+      o.connect(f1); f1.connect(lp); lp.connect(g); g.connect(pan); pan.connect(this.fx);
+      o.start(t); vib.start(t); o.stop(t + dur + 0.04); vib.stop(t + dur + 0.04);
+    },
+
+    // ---- GENTLE FORMANT-SHAPED FELINE MEOW ----
+    meow(vel = 0.085) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t - this.lastMeow < 1.3) return;
+      this.lastMeow = t;
+      const dur = 0.56;
+      const o = c.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(480, t);
+      o.frequency.exponentialRampToValueAtTime(690, t + 0.16);
+      o.frequency.exponentialRampToValueAtTime(620, t + 0.36);
+      o.frequency.exponentialRampToValueAtTime(410, t + dur);
+
+      // Dual vowel-formant filter sweep (m -> e -> a -> o -> u)
+      const f1 = c.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 5.0;
+      f1.frequency.setValueAtTime(520, t);
+      f1.frequency.exponentialRampToValueAtTime(980, t + 0.18);
+      f1.frequency.exponentialRampToValueAtTime(640, t + dur);
+
+      const f2 = c.createBiquadFilter(); f2.type = 'bandpass'; f2.Q.value = 6.0;
+      f2.frequency.setValueAtTime(1400, t);
+      f2.frequency.exponentialRampToValueAtTime(2250, t + 0.18);
+      f2.frequency.exponentialRampToValueAtTime(1150, t + dur);
+
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.06);
+      g.gain.setValueAtTime(vel * 0.85, t + 0.34);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+      const pan = c.createStereoPanner(); pan.pan.value = -0.15;
+      o.connect(f1); o.connect(f2);
+      const sum = c.createGain(); sum.gain.value = 0.7;
+      f1.connect(sum); f2.connect(sum);
+      sum.connect(g); g.connect(pan); pan.connect(this.fx);
+      o.start(t); o.stop(t + dur + 0.05);
+    },
+
+    // Soft velvety fur rustle / paw swish
+    rustle(vel = 0.035, pan = -0.1) {
+      if (!this.ctx || !this.on) return;
+      this.whoosh(0.18, vel, 1400, 420, pan);
+    }
+  };
+
+  // =========================================================================
+  // 5. ATMOSPHERIC DUST MOTES, STAINED-GLASS INTERACTIVE MOTIF FLARES & RIPPLES
+  // =========================================================================
+  const moteRand = mulberry32(7731);
+  const motes = [];
+  for (let i = 0; i < 48; i++) {
+    const a = moteRand() * Math.PI * 2;
+    const rr = Math.sqrt(moteRand()) * 0.94;
+    motes.push({
+      nx: Math.cos(a) * rr,
+      ny: Math.sin(a) * rr,
+      vx: (moteRand() - 0.45) * 0.017,
+      vy: -0.008 - moteRand() * 0.015,
+      size: 0.8 + moteRand() * 1.9,
+      phase: moteRand() * Math.PI * 2,
+      front: moteRand() < 0.28,
+      alpha: 0.22 + moteRand() * 0.50,
+      spark: false,
+      color: null,
+      life: 1,
+      maxLife: 1
+    });
+  }
+
+  let activeSpark = null;
+  const ripples = [];     // Expanding luminous stained-glass shockwaves
+  const motifFlares = []; // Glowing hit flares anchored to rotating stained-glass motifs!
+
+  // Pre-build catalog of all interactive stained-glass motifs (in local rotating ring polar coordinates!)
+  const MOTIFS = [];
+  for (let sec = 0; sec < 8; sec++) {
+    const baseDeg = sec * 45 + 22.5;
+    // 16 Terracotta Coral-Rose Medallions (outer ring)
+    MOTIFS.push({ kind: 'coral', ring: 'outer', r: 0.785, deg: baseDeg - 10.6, rad: 0.078, col: [255, 146, 98], lastHit: -9 });
+    MOTIFS.push({ kind: 'coral', ring: 'outer', r: 0.785, deg: baseDeg + 10.6, rad: 0.078, col: [255, 162, 108], lastHit: -9 });
+    // 16 Crisp White Daisies (outer ring)
+    MOTIFS.push({ kind: 'daisy', ring: 'outer', r: 0.566, deg: baseDeg - 8.0,  rad: 0.058, col: [255, 252, 236], lastHit: -9 });
+    MOTIFS.push({ kind: 'daisy', ring: 'outer', r: 0.566, deg: baseDeg + 8.0,  rad: 0.058, col: [255, 252, 236], lastHit: -9 });
+    // 8 Emerald Viridian Clasps (outer ring)
+    MOTIFS.push({ kind: 'emerald', ring: 'outer', r: 0.562, deg: baseDeg, rad: 0.044, col: [132, 238, 184], lastHit: -9 });
+    // 8 Inner Golden-Amber Palmette Fans (inner counter-rotating ring!)
+    MOTIFS.push({ kind: 'palmette', ring: 'inner', r: 0.268, deg: baseDeg, rad: 0.076, col: [255, 210, 96], lastHit: -9 });
+  }
+  // Central Crystal Core Star
+  MOTIFS.push({ kind: 'core', ring: 'core', r: 0.0, deg: 0, rad: 0.115, col: [255, 252, 232], lastHit: -9 });
+
+  function motifWorldPos(m) {
+    const rot = m.ring === 'outer' ? state.outerAngle : (m.ring === 'inner' ? state.innerAngle : state.coreAngle);
+    const a = m.deg * DEG + rot;
+    return [Math.cos(a) * m.r, Math.sin(a) * m.r];
+  }
+
+  function spawnRipple(nx, ny, maxR = 0.55, col = [255, 238, 192], dur = 1.25) {
+    ripples.push({ nx, ny, r: 0.02, maxR, col, life: 0, dur });
+  }
+
+  function spawnSparkBurst(nx, ny, count = 8, col = null, speed = 0.16, trackFirst = false) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = speed * (0.35 + Math.random() * 0.9);
+      const spk = {
+        nx: nx + (Math.random() - 0.5) * 0.025,
+        ny: ny + (Math.random() - 0.5) * 0.025,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - 0.025,
+        size: (i === 0 && trackFirst) ? 3.2 : (1.1 + Math.random() * 1.6),
+        phase: Math.random() * Math.PI * 2,
+        front: true,
+        alpha: 0.96,
+        spark: true,
+        color: col,
+        life: 0,
+        maxLife: (i === 0 && trackFirst) ? 6.5 : (1.3 + Math.random() * 1.7)
+      };
+      motes.push(spk);
+      if (i === 0 && trackFirst) activeSpark = spk;
+    }
+    if (motes.length > 260) motes.splice(48, motes.length - 260);
+  }
+
+  function spawnClickMote(nx, ny) {
+    spawnSparkBurst(nx, ny, 7, null, 0.14, true);
+    spawnRipple(nx, ny, 0.34, MOODS[state.moodIdx].moteColor, 0.95);
+    const pan = clamp(nx, -1, 1);
+    const frac = clamp(1 - (ny + 1) * 0.5, 0, 1);
+    SND.ping(SND.scaleNote(frac), 0.09, pan);
+    SND.pluck((SND.curChord || SND.chord())[0] + 12, 0.055, pan);
+    SND.energy = Math.min(1, SND.energy + 0.18);
+    cat.noticePoint(nx, ny, 1.0);
+  }
+
+  // Brush-hover / swipe interaction across the stained-glass motifs (inspired by flowers.html!)
+  function interactWithGlassMotifs(nx, ny, ptrSpeed, isSwipe) {
+    const rad = Math.hypot(nx, ny);
+    if (rad > 0.96) return;
+    const now = state.t;
+    const pan = clamp(nx, -1, 1);
+
+    for (let i = 0; i < MOTIFS.length; i++) {
+      const m = MOTIFS[i];
+      const [mx, my] = motifWorldPos(m);
+      const d = Math.hypot(nx - mx, ny - my);
+      if (d > m.rad * (isSwipe ? 1.35 : 1.05)) continue;
+      if (now - m.lastHit < (isSwipe ? 0.18 : 0.36)) continue;
+      m.lastHit = now;
+
+      // Illuminate this exact stained-glass motif with a luminous flare that rides along with the disc!
+      motifFlares.push({ motif: m, life: 0, dur: 1.05, strength: isSwipe ? 1.0 : 0.72 });
+      spawnSparkBurst(mx, my, isSwipe ? 7 : 3, m.col, isSwipe ? 0.22 : 0.09, false);
+      if (isSwipe) spawnRipple(mx, my, m.rad * 2.6, m.col, 0.75);
+
+      const angFrac = ((Math.atan2(my, mx) + Math.PI) / (Math.PI * 2));
+      const velBoost = Math.min(0.05, ptrSpeed / 16000);
+      if (m.kind === 'daisy' || m.kind === 'core') {
+        SND.ping(SND.scaleNote(angFrac) + (m.kind === 'core' ? 12 : 0), 0.05 + velBoost, pan);
+      } else if (m.kind === 'emerald') {
+        SND.chime(SND.scaleNote(angFrac), 0.068 + velBoost, pan);
+      } else if (m.kind === 'palmette') {
+        SND.pluck(SND.scaleNote(angFrac * 0.7), 0.065 + velBoost, pan, 0, false);
+      } else {
+        SND.pluck(SND.scaleNote(angFrac * 0.55), 0.06 + velBoost, pan, 0, true);
+      }
+      SND.energy = Math.min(1, SND.energy + (isSwipe ? 0.14 : 0.05));
+    }
+
+    // Fast swipe scatters a ribbon of cathedral light shards + airy whoosh + grabs cat's attention!
+    if (isSwipe && ptrSpeed > 950) {
+      SND.whoosh(0.32, 0.055, 3000, 680, pan);
+      const [lr, lg, lb] = sampleGlassLight(state.cx + nx * state.R, state.cy + ny * state.R);
+      spawnSparkBurst(nx, ny, 4, [Math.min(255, lr + 50), Math.min(255, lg + 45), Math.min(255, lb + 40)], 0.26, false);
+      // Give the stained-glass ring a subtle tactile nudge from the swipe!
+      const cross = nx * state.ptr.vy - ny * state.ptr.vx;
+      const impulse = clamp(cross * 0.00018, -0.35, 0.35);
+      if (rad > 0.40) state.outerSpinVel = clamp(state.outerSpinVel + impulse, -1.8, 1.8);
+      else state.innerSpinVel = clamp(state.innerSpinVel + impulse * 1.4, -2.2, 2.2);
+    }
+  }
+
+  // =========================================================================
+  // 6. FULL MULTI-BEHAVIOR LIVING BLACK CAT ENGINE
+  // =========================================================================
+  const cat = {
+    // Activity mode: 'auto' | 'curious' | 'playful' | 'affectionate' | 'grooming' | 'yawn' | 'vigil'
+    activityMode: 'auto',
+    subState: 'watching',
+    subTimer: 3.5,
+    statusLabel: 'Watching',
+
+    breathPhase: 0,
+    breathAmt: 0,
+    weightSway: 0,
+
+    // Full expressive head & body articulation (all 0 = exact cat-patterns.jpg reference pose!)
+    headPitch: 0,         // -0.68 (looking high up) .. 0 (photo pose) .. +0.20 (peering low)
+    headPitchTarget: 0,
+    headPitchVel: 0,
+
+    headTurn: 0,          // 0 = pure profile, 0.85 = 3/4 turn toward viewer (second eye gleams!)
+    headTurnTarget: 0,
+
+    headLiftX: 0,
+    headLiftY: 0,
+
+    backArch: 0,          // 0 = seated rest, 1 = luxurious arched stretch / petting back-arch!
+    backArchTarget: 0,
+
+    jawOpen: 0,           // 0 = closed, 1 = wide silhouetted feline yawn (0.35 = soft meow)
+    jawOpenTarget: 0,
+
+    nearEarAngle: 0,
+    nearEarTarget: 0,
+    nearEarVel: 0,
+    nearEarOpen: 1.0,
+
+    farEarAngle: 0,
+    farEarTarget: 0,
+    farEarVel: 0,
+
+    blinkAmt: 0,
+    blinkState: 'open',
+    blinkTimer: 2.8,
+    blinkSlow: false,
+
+    gazeX: 0,
+    gazeY: 0,
+    gazeTargetX: 0,
+    gazeTargetY: 0,
+
+    pupilWidth: 0.34,
+    pupilTarget: 0.34,
+
+    whiskerExcite: 0,
+
+    // Articulated front paw (for playful swatting at motes/cursor AND rhythmic grooming!)
+    pawReveal: 0,         // 0 = tucked in chest, 1 = raised out in view
+    pawRevealTarget: 0,
+    pawX: 0.08,           // normalized target tip X
+    pawY: 0.38,           // normalized target tip Y
+    pawTargetX: 0.08,
+    pawTargetY: 0.38,
+    pawBatCooldown: 0,
+    pawBatTimer: 0,
+    pawBatActive: false,
+
+    // Grooming & Yawn choreography timers
+    groomPhase: 0,
+    yawnTimer: 0,
+    yawnActive: false,
+
+    // Always-living plush multi-joint tail (active in all live modes; tucked in Photo Vigil!)
+    tailReveal: 0.58,
+    tailRevealTarget: 0.62,
+    tailEnergy: 0.55,
+    tailEnergyTarget: 0.55,
+    tailHeight: 0.42,     // 0.15 (low relaxed) .. 1.0 (high happy/alert curl!)
+    tailHeightTarget: 0.45,
+    tailTipFlick: 0,
+    tailTipFlickVel: 0,
+    tailPhase: 0.4,
+    tailAvoid: 0,
+
+    // Petting / Affection state
+    petBliss: 0,
+    petMoteCooldown: 0,
+
+    // Autonomous schedule timers
+    nextHeadMove: 1.8,
+    nextEarTwitch: 1.2,
+    nextTailFlick: 2.2,
+
+    setActivity(mode) {
+      if (mode === 'greet') {
+        // One-shot affectionate call & meow + 3/4 look toward viewer!
+        this.headTurnTarget = 0.82;
+        this.headPitchTarget = -0.26;
+        this.farEarTarget = -0.10;
+        this.nearEarTarget = -0.06;
+        this.tailHeightTarget = 0.92;
+        this.tailRevealTarget = 0.96;
+        this.tailTipFlickVel += 4.2;
+        this.jawOpenTarget = 0.36;
+        this.subState = 'greet';
+        this.subTimer = 2.6;
+        this.statusLabel = 'Calling You';
+        SND.meow(0.09);
+        setTimeout(() => { if (this.subState === 'greet') this.jawOpenTarget = 0; }, 520);
+        return;
+      }
+      this.activityMode = mode;
+      this.yawnActive = false;
+      this.pawBatActive = false;
+      this.jawOpenTarget = 0;
+      if (mode === 'yawn') {
+        this.startYawn();
+      } else if (mode === 'grooming') {
+        this.subState = 'grooming';
+        this.groomPhase = 0;
+        this.statusLabel = 'Grooming';
+      } else if (mode === 'playful') {
+        this.subState = 'playful';
+        this.statusLabel = 'Hunting Light';
+        SND.trill(0.07);
+      } else if (mode === 'affectionate') {
+        this.subState = 'affectionate';
+        this.statusLabel = 'Purring Bliss';
+        SND.trill(0.08);
+      } else if (mode === 'curious') {
+        this.subState = 'curious';
+        this.nextHeadMove = 0.2;
+        this.statusLabel = 'Curious Watch';
+      } else if (mode === 'vigil') {
+        this.subState = 'vigil';
+        this.resetToPhotoPose();
+        this.statusLabel = 'Photo Vigil';
+      } else {
+        this.subState = 'watching';
+        this.subTimer = 3.2;
+        this.statusLabel = 'Alive';
+      }
+    },
+
+    startYawn() {
+      this.yawnActive = true;
+      this.yawnTimer = 0;
+      this.subState = 'yawn';
+      this.statusLabel = 'Stretching & Yawning';
+      SND.rustle(0.045, -0.15);
+    },
+
+    triggerPawBat(tx, ty) {
+      if (this.pawBatCooldown > 0 || this.yawnActive) return;
+      this.pawBatActive = true;
+      this.pawBatTimer = 0;
+      this.pawBatCooldown = 1.35;
+      this.pawTargetX = clamp(tx, 0.04, 0.36);
+      this.pawTargetY = clamp(ty, -0.10, 0.48);
+      this.pupilTarget = 0.64;
+      this.whiskerExcite = 1.0;
+      this.tailTipFlickVel += (Math.random() > 0.5 ? 4.5 : -4.5);
+      SND.rustle(0.05, 0.05);
+    },
+
+    noticePoint(nx, ny, strength = 1.0) {
+      if (this.yawnActive) return;
+      const dx = nx - 0.09;
+      const dy = ny - 0.04;
+      // Full natural tracking from low floor (+0.18) all the way high up to the top stained glass (-0.64)!
+      const ang = Math.atan2(dy, Math.max(0.14, dx));
+      const rel = clamp((ang - 0.62) * 0.54 * strength, -0.64, 0.18);
+      this.headPitchTarget = rel;
+
+      // Turn head slightly 3/4 toward viewer when pointer hovers near the cat's own side/face!
+      const nearFace = Math.hypot(nx - 0.06, ny + 0.02);
+      if (nearFace < 0.34 && dx < 0.16) {
+        this.headTurnTarget = clamp((1 - nearFace / 0.34) * 0.78, 0, 0.78);
+      } else {
+        this.headTurnTarget = clamp(0.18 - dx * 0.15, 0, 0.32);
+      }
+
+      this.gazeTargetX = clamp((dx - 0.14) * 1.9, -1, 1);
+      this.gazeTargetY = clamp((dy - 0.12) * 1.7, -1, 1);
+      this.farEarTarget  = clamp(rel * 0.32 - 0.07, -0.22, 0.14);
+      this.nearEarTarget = clamp(rel * 0.25 - 0.05, -0.24, 0.14);
+      this.pupilTarget = Math.max(this.pupilTarget, 0.50);
+      this.whiskerExcite = Math.min(1, this.whiskerExcite + 0.35);
+    },
+
+    triggerSlowBlink() {
+      if (this.blinkState === 'open') {
+        this.blinkState = 'closing';
+        this.blinkSlow = true;
+        this.blinkTimer = 0;
+        this.nearEarVel -= 2.2;
+        this.tailTipFlickVel += 2.8;
+        SND.trill(0.075);
+      }
+    },
+
+    resetToPhotoPose() {
+      this.headPitchTarget = 0;
+      this.headTurnTarget = 0;
+      this.backArchTarget = 0;
+      this.jawOpenTarget = 0;
+      this.nearEarTarget = 0;
+      this.farEarTarget = 0;
+      this.gazeTargetX = 0;
+      this.gazeTargetY = 0;
+      this.pupilTarget = 0.34;
+      this.pawRevealTarget = 0;
+      this.pawBatActive = false;
+      this.yawnActive = false;
+      this.tailRevealTarget = 0;
+      this.nextHeadMove = 5.5;
+    },
+
+    update(dt, t) {
+      this.pawBatCooldown = Math.max(0, this.pawBatCooldown - dt);
+      this.petMoteCooldown = Math.max(0, this.petMoteCooldown - dt);
+
+      // 1) Natural feline breathing (deeper & slightly slower when purring in bliss!)
+      const bRate = lerp(0.32, 0.26, this.petBliss);
+      this.breathPhase = (this.breathPhase + dt * bRate) % 1.0;
+      const p = this.breathPhase;
+      let bRaw;
+      if (p < 0.38) bRaw = 0.5 - 0.5 * Math.cos((p / 0.38) * Math.PI);
+      else if (p < 0.48) bRaw = 1.0;
+      else bRaw = 0.5 + 0.5 * Math.cos(((p - 0.48) / 0.52) * Math.PI);
+      this.breathAmt = bRaw;
+      this.weightSway = Math.sin(t * 0.48) * 0.55 + Math.sin(t * 0.21 + 1.3) * 0.45;
+
+      const ptr = state.ptr;
+      const isPetting = ptr.down && ptr.mode === 'pet';
+      const isLuring  = ptr.down && ptr.mode === 'lure';
+      const pointerFresh = ptr.active && (t - ptr.lastMoveT) < 3.4;
+
+      // 2) Petting bliss & Purr synthesizer drive!
+      const blissWant = isPetting ? 1.0 : (this.activityMode === 'affectionate' ? 0.78 : (ptr.hoverZone === 'head' || ptr.hoverZone === 'chin' ? 0.28 : 0));
+      this.petBliss += (blissWant - this.petBliss) * Math.min(1, dt * (isPetting ? 3.5 : 1.4));
+      SND.purrTarget = this.petBliss;
+
+      // ---- BEHAVIOR PRIORITY ROUTER ----
+      if (state.resetting) {
+        this.statusLabel = 'Photo Pose';
+      } else if (isPetting) {
+        // CLICK-AND-HOLD PETTING ON CAT!
+        this.yawnActive = false;
+        this.pawBatActive = false;
+        this.jawOpenTarget = 0;
+        this.pawRevealTarget = 0;
+        this.tailRevealTarget = 0.96;
+        this.tailHeightTarget = 0.92;
+        this.tailEnergyTarget = 0.72;
+        this.pupilTarget = 0.46;
+
+        if (ptr.petZone === 'chin') {
+          this.statusLabel = 'Chin Scritches';
+          this.headPitchTarget = -0.44; // lifts chin blissfully up into cursor!
+          this.headTurnTarget = 0.38;
+          this.backArchTarget = 0.22;
+        } else if (ptr.petZone === 'back') {
+          this.statusLabel = 'Arching into Pets';
+          this.backArchTarget = 0.85; // classic feline elevator back-arch!
+          this.headPitchTarget = -0.18;
+          this.headTurnTarget = 0.28;
+        } else {
+          this.statusLabel = 'Purring Bliss';
+          // Gently lean head toward cursor
+          this.headPitchTarget = clamp((ptr.ny - 0.02) * 0.7 - 0.12, -0.42, 0.14);
+          this.headTurnTarget = 0.62;
+          this.backArchTarget = 0.30;
+        }
+        // Relaxed airplane-bliss ears + contented closed half-moon eye!
+        this.nearEarTarget = -0.24;
+        this.farEarTarget = -0.16;
+        this.blinkAmt = lerp(this.blinkAmt, 0.88, Math.min(1, dt * 6));
+        this.tailTipFlickVel += Math.sin(t * 14) * dt * 12; // happy quivering tail tip!
+
+        if (this.petMoteCooldown <= 0) {
+          this.petMoteCooldown = 0.24;
+          spawnSparkBurst(ptr.nx, ptr.ny, 2, [255, 224, 160], 0.07, false);
+        }
+      } else if (isLuring) {
+        // CLICK-AND-HOLD GLOWING LURE ORB ON STAINED GLASS -> FULL HUNTER-PLAY FOCUS!
+        this.yawnActive = false;
+        this.jawOpenTarget = 0;
+        this.backArchTarget = 0.12;
+        this.statusLabel = 'Tracking Light Lure';
+        this.noticePoint(ptr.nx, ptr.ny, 1.15);
+        this.pupilTarget = 0.66; // wide excited hunting pupils!
+        this.farEarTarget = 0.06;
+        this.nearEarTarget = 0.08;
+        this.tailRevealTarget = 0.96;
+        this.tailHeightTarget = 0.78;
+        this.tailEnergyTarget = 1.25; // energetic hunting tail swish!
+
+        // If orb comes within playful paw reach of chest/face -> lift paw & swat at it!
+        const distPawZone = Math.hypot(ptr.nx - 0.20, ptr.ny - 0.20);
+        if (distPawZone < 0.36 && ptr.nx > -0.04) {
+          if (!this.pawBatActive && this.pawBatCooldown <= 0) {
+            this.triggerPawBat(ptr.nx, ptr.ny);
+          } else if (!this.pawBatActive) {
+            this.pawRevealTarget = 0.85;
+            this.pawTargetX = clamp(ptr.nx - 0.04, 0.02, 0.34);
+            this.pawTargetY = clamp(ptr.ny + 0.02, -0.05, 0.46);
+          }
+        } else if (!this.pawBatActive) {
+          this.pawRevealTarget = 0;
+        }
+      } else if (this.yawnActive) {
+        // LUXURIOUS FELINE STRETCH & SILHOUETTED YAWN CHOREOGRAPHY (~4.4s)
+        this.yawnTimer += dt;
+        const yt = this.yawnTimer;
+        this.pawRevealTarget = 0;
+        this.headTurnTarget = 0.06;
+        this.tailRevealTarget = 0.92;
+        this.tailHeightTarget = 0.86;
+
+        if (yt < 0.85) {
+          // Arching back & drawing deep inhale
+          const u = yt / 0.85;
+          this.backArchTarget = u * 0.95;
+          this.headPitchTarget = -0.36 * u;
+          this.jawOpenTarget = 0;
+          this.nearEarTarget = -0.20 * u;
+          this.farEarTarget = -0.14 * u;
+        } else if (yt < 2.65) {
+          // Wide wide silhouetted feline yawn (revealing backlit curved jaws & tiny canines!)
+          const u = (yt - 0.85) / 1.80;
+          const yawnBell = Math.sin(u * Math.PI);
+          this.backArchTarget = 0.95;
+          this.headPitchTarget = -0.44 - 0.14 * yawnBell;
+          this.jawOpenTarget = Math.pow(yawnBell, 0.55);
+          this.nearEarTarget = -0.34;
+          this.farEarTarget = -0.24;
+          this.blinkAmt = lerp(this.blinkAmt, 0.94, Math.min(1, dt * 8));
+          this.whiskerExcite = 0.65;
+        } else if (yt < 3.9) {
+          // Satisfying jaw snap shut & serene relax down
+          this.jawOpenTarget = 0;
+          this.backArchTarget = 0.15;
+          this.headPitchTarget = -0.05;
+          this.nearEarTarget = 0;
+          this.farEarTarget = 0;
+        } else {
+          this.yawnActive = false;
+          this.backArchTarget = 0;
+          if (this.activityMode === 'yawn') {
+            this.activityMode = 'auto';
+            this.subState = 'watching';
+            this.subTimer = 4.5;
+          }
+        }
+      } else if (this.subState === 'grooming' || this.activityMode === 'grooming') {
+        // HEARTWARMING RHYTHMIC FELINE PAW & FACE GROOMING!
+        this.statusLabel = 'Grooming Face';
+        this.groomPhase += dt;
+        this.backArchTarget = 0.06;
+        this.jawOpenTarget = 0;
+        this.headTurnTarget = 0.22;
+        this.tailRevealTarget = 0.72;
+        this.tailHeightTarget = 0.30;
+        this.tailEnergyTarget = 0.35;
+        this.nearEarTarget = -0.12;
+        this.farEarTarget = -0.08;
+
+        // 4.2s grooming cycle: 3 paw-licks -> 1 sweeping ear/cheek wash -> pause
+        const cyc = this.groomPhase % 4.4;
+        this.pawRevealTarget = 1.0;
+        if (cyc < 2.1) {
+          // Rhythmic paw licking (3 little bobs)
+          const lick = Math.sin(cyc * Math.PI * 3 / 2.1);
+          this.pawTargetX = 0.12 + lick * 0.025;
+          this.pawTargetY = 0.19 - Math.max(0, lick) * 0.035;
+          this.headPitchTarget = 0.08 + Math.max(0, lick) * 0.09;
+          this.jawOpenTarget = Math.max(0, lick) * 0.12;
+        } else if (cyc < 3.6) {
+          // Graceful paw arc washing up over cheek & near ear!
+          const u = (cyc - 2.1) / 1.5;
+          const wash = Math.sin(u * Math.PI);
+          this.pawTargetX = 0.10 + wash * 0.04;
+          this.pawTargetY = 0.18 - wash * 0.32; // lifts all the way up past eye & ear!
+          this.headPitchTarget = 0.04 - wash * 0.18;
+          this.blinkAmt = lerp(this.blinkAmt, 0.85 * wash, Math.min(1, dt * 8));
+        } else {
+          // Calm pause between washes
+          this.pawTargetX = 0.09;
+          this.pawTargetY = 0.22;
+          this.headPitchTarget = -0.04;
+        }
+
+        if (this.activityMode === 'auto') {
+          this.subTimer -= dt;
+          if (this.subTimer <= 0) {
+            this.subState = 'watching';
+            this.subTimer = 5.5 + Math.random() * 4.0;
+            this.pawRevealTarget = 0;
+          }
+        }
+      } else if (this.activityMode === 'vigil') {
+        // PHOTO VIGIL: Calm reference contemplation matching cat-patterns.jpg closely!
+        this.statusLabel = 'Photo Vigil';
+        this.pawRevealTarget = 0;
+        this.backArchTarget = 0;
+        this.jawOpenTarget = 0;
+        this.tailRevealTarget = 0;
+        if (pointerFresh) {
+          this.noticePoint(ptr.nx, ptr.ny, 0.45);
+        } else {
+          this.headPitchTarget = Math.sin(t * 0.35) * 0.02;
+          this.headTurnTarget = 0;
+          this.gazeTargetX = Math.sin(t * 0.5) * 0.12;
+          this.gazeTargetY = 0.15;
+          this.pupilTarget = 0.34;
+        }
+      } else {
+        // ACTIVE ALIVE MODES: Auto (Intelligent AI), Curious, Playful, Affectionate, Greet
+        this.backArchTarget = (this.activityMode === 'affectionate') ? 0.18 : 0;
+
+        // Tail is ALWAYS gently alive and expressive!
+        if (this.activityMode === 'playful') {
+          this.tailRevealTarget = 0.96;
+          this.tailHeightTarget = 0.82;
+          this.tailEnergyTarget = 1.15;
+        } else if (this.activityMode === 'affectionate') {
+          this.tailRevealTarget = 0.92;
+          this.tailHeightTarget = 0.88;
+          this.tailEnergyTarget = 0.65;
+        } else {
+          this.tailRevealTarget = 0.82;
+          this.tailHeightTarget = 0.48 + 0.28 * Math.sin(t * 0.23);
+          this.tailEnergyTarget = 0.62;
+        }
+
+        // Cursor hovering right near tail makes tail playfully curl & flick!
+        const tailTipDist = Math.hypot(ptr.nx - 0.22, ptr.ny - 0.82);
+        if (ptr.active && tailTipDist < 0.26) {
+          this.tailAvoid = lerp(this.tailAvoid, 1.0, Math.min(1, dt * 6));
+          this.tailHeightTarget = Math.min(1.0, this.tailHeightTarget + 0.28);
+          if (ptr.speed > 200 && Math.abs(this.tailTipFlickVel) < 2) {
+            this.tailTipFlickVel += 4.2;
+            SND.rustle(0.03, 0.25);
+          }
+        } else {
+          this.tailAvoid = lerp(this.tailAvoid, 0, Math.min(1, dt * 3));
+        }
+
+        // Sub-state transitions for 'auto' living AI
+        if (this.activityMode === 'auto' && !pointerFresh) {
+          this.subTimer -= dt;
+          if (this.subTimer <= 0) {
+            const r = Math.random();
+            if (r < 0.32) {
+              this.subState = 'curious_high';
+              this.statusLabel = 'Admiring Glass';
+              this.subTimer = 4.2 + Math.random() * 3.0;
+              this.nextHeadMove = 0.1;
+            } else if (r < 0.56) {
+              this.subState = 'watching';
+              this.statusLabel = 'Watching Motes';
+              this.subTimer = 4.5 + Math.random() * 3.5;
+              this.nextHeadMove = 0.1;
+            } else if (r < 0.72) {
+              this.subState = 'look_viewer';
+              this.statusLabel = 'Looking at You';
+              this.headTurnTarget = 0.82;
+              this.headPitchTarget = -0.22;
+              this.pupilTarget = 0.48;
+              this.subTimer = 3.4 + Math.random() * 2.0;
+              this.triggerSlowBlink();
+            } else if (r < 0.86) {
+              this.subState = 'grooming';
+              this.groomPhase = 0;
+              this.subTimer = 6.5 + Math.random() * 3.0;
+            } else {
+              this.startYawn();
+            }
+          }
+        } else if (this.subState === 'greet') {
+          this.subTimer -= dt;
+          if (this.subTimer <= 0) {
+            this.subState = 'watching';
+            this.headTurnTarget = 0;
+          }
+        }
+
+        // Track active clicked spark or fresh hovering mouse cursor!
+        if (activeSpark && activeSpark.life < activeSpark.maxLife * 0.85) {
+          this.statusLabel = 'Following Spark';
+          this.noticePoint(activeSpark.nx, activeSpark.ny, 1.05);
+          this.tailEnergyTarget = 1.0;
+          if (Math.hypot(activeSpark.nx - 0.22, activeSpark.ny - 0.18) < 0.30 && activeSpark.nx > 0.02) {
+            this.triggerPawBat(activeSpark.nx, activeSpark.ny);
+          }
+        } else if (pointerFresh && this.subState !== 'greet') {
+          this.statusLabel = (ptr.hoverZone === 'head' || ptr.hoverZone === 'chin') ? 'Noticing Your Hand' : 'Following Cursor';
+          this.noticePoint(ptr.nx, ptr.ny, 0.96);
+          // Playful hover bat in Playful mode (or if cursor hovers enticingly in front of chest!)
+          const dPlay = Math.hypot(ptr.nx - 0.22, ptr.ny - 0.20);
+          if ((this.activityMode === 'playful' && dPlay < 0.36 && ptr.nx > 0.0) || (ptr.speed > 550 && dPlay < 0.30 && ptr.nx > 0.02)) {
+            this.triggerPawBat(ptr.nx, ptr.ny);
+          }
+        } else if (this.subState !== 'look_viewer' && this.subState !== 'greet') {
+          // Autonomous expressive head & gaze exploration (HIGH UP, MID, LOW — genuinely alive!)
+          this.nextHeadMove -= dt;
+          if (this.nextHeadMove <= 0) {
+            this.headTurnTarget = Math.random() < 0.22 ? 0.45 + Math.random() * 0.30 : 0;
+            if (this.subState === 'curious_high' || this.activityMode === 'curious') {
+              // Lift chin high to admire rotating golden & coral stained-glass dome!
+              this.headPitchTarget = -0.32 - Math.random() * 0.28;
+              this.gazeTargetX = 0.2 + Math.random() * 0.7;
+              this.gazeTargetY = -0.55 - Math.random() * 0.4;
+              this.pupilTarget = 0.48 + Math.random() * 0.12;
+              this.farEarTarget = -0.10;
+              this.nearEarTarget = -0.06;
+              this.nextHeadMove = 2.0 + Math.random() * 2.2;
+            } else if (this.activityMode === 'playful') {
+              // Pick a random drifting mote to watch & bat!
+              const m = motes[(Math.random() * Math.min(20, motes.length)) | 0];
+              this.noticePoint(m.nx, m.ny, 1.0);
+              if (Math.random() < 0.45) this.triggerPawBat(0.18 + Math.random() * 0.14, 0.08 + Math.random() * 0.22);
+              this.nextHeadMove = 1.4 + Math.random() * 1.6;
+            } else if (this.activityMode === 'affectionate') {
+              this.headPitchTarget = -0.16 + (Math.random() - 0.5) * 0.18;
+              this.headTurnTarget = 0.55 + Math.random() * 0.25;
+              this.pupilTarget = 0.44;
+              if (Math.random() < 0.55) this.triggerSlowBlink();
+              this.nextHeadMove = 2.6 + Math.random() * 2.4;
+            } else {
+              // Rich natural mix: 35% looking up high, 35% mid-right alert, 30% classic downward gaze
+              const r = Math.random();
+              if (r < 0.38) {
+                this.headPitchTarget = -0.26 - Math.random() * 0.26;
+                this.gazeTargetX = 0.35 + Math.random() * 0.5;
+                this.gazeTargetY = -0.45 - Math.random() * 0.4;
+                this.pupilTarget = 0.46 + Math.random() * 0.10;
+              } else if (r < 0.72) {
+                this.headPitchTarget = -0.08 - Math.random() * 0.14;
+                this.gazeTargetX = 0.1 + Math.random() * 0.5;
+                this.gazeTargetY = -0.1 + Math.random() * 0.3;
+                this.pupilTarget = 0.40 + Math.random() * 0.08;
+              } else {
+                this.headPitchTarget = 0.02 + Math.random() * 0.09;
+                this.gazeTargetX = -0.1 + Math.random() * 0.35;
+                this.gazeTargetY = 0.35 + Math.random() * 0.35;
+                this.pupilTarget = 0.36 + Math.random() * 0.08;
+              }
+              this.nextHeadMove = 2.1 + Math.random() * 2.4;
+            }
+          }
+        }
+      }
+
+      // 3) Playful Paw Bat Arc Choreography!
+      if (this.pawBatActive) {
+        this.pawBatTimer += dt;
+        const bt = this.pawBatTimer;
+        if (bt < 0.22) {
+          // Quick crisp feline raise & wind-up
+          this.pawRevealTarget = 1.0;
+        } else if (bt < 0.46) {
+          // Crisp playful swat arc forward!
+          const u = (bt - 0.22) / 0.24;
+          const arc = Math.sin(u * Math.PI);
+          this.pawTargetX = clamp(this.pawTargetX + arc * 0.05 * dt * 12, 0.04, 0.40);
+          this.pawTargetY = clamp(this.pawTargetY + arc * 0.04 * dt * 10, -0.10, 0.50);
+          if (bt - dt < 0.30 && bt >= 0.30) {
+            // Contact moment: burst glowing stained-glass sparks & crisp chime!
+            spawnSparkBurst(this.pawX + 0.03, this.pawY, 9, MOODS[state.moodIdx].moteColor, 0.22, false);
+            spawnRipple(this.pawX + 0.03, this.pawY, 0.28, MOODS[state.moodIdx].moteColor, 0.75);
+            SND.ping(SND.scaleNote(0.65), 0.08, clamp(this.pawX, -1, 1));
+            SND.energy = Math.min(1, SND.energy + 0.16);
+          }
+        } else if (bt < 0.85) {
+          this.pawRevealTarget = 0;
+        } else {
+          this.pawBatActive = false;
+        }
+      } else if (this.subState !== 'grooming' && this.activityMode !== 'grooming' && !isLuring) {
+        this.pawRevealTarget = 0;
+      }
+
+      // 4) Independent lively ear radar swivels & crisp ear flicks
+      if (!isPetting && !this.yawnActive) {
+        this.nextEarTwitch -= dt;
+        if (this.nextEarTwitch <= 0) {
+          const r = Math.random();
+          if (r < 0.38) {
+            this.nearEarVel -= 2.8 + Math.random() * 1.6;
+            this.nearEarTarget = (Math.random() - 0.5) * 0.12;
+          } else if (r < 0.68) {
+            this.nearEarTarget = -0.24 - Math.random() * 0.14;
+            this.farEarTarget = 0.04 + Math.random() * 0.08;
+          } else if (r < 0.88) {
+            this.farEarVel += (Math.random() > 0.5 ? -2.6 : 2.2);
+            this.farEarTarget = -0.10 + Math.random() * 0.16;
+          } else {
+            this.nearEarTarget = 0;
+            this.farEarTarget = 0;
+          }
+          this.nextEarTwitch = 1.2 + Math.random() * 2.4;
+        }
+      }
+
+      // Occasional expressive tail-tip flicks!
+      this.nextTailFlick -= dt;
+      if (this.nextTailFlick <= 0) {
+        this.tailTipFlickVel += (Math.random() > 0.5 ? 1 : -1) * (2.0 + Math.random() * 2.5) * this.tailEnergy;
+        this.nextTailFlick = 1.6 + Math.random() * 3.0;
+      }
+
+      // 5) Organic spring-damper kinematic integration
+      const springStep = (val, vel, target, k, d) => {
+        const f = (target - val) * k - vel * d;
+        vel += f * dt;
+        val += vel * dt;
+        return [val, vel];
+      };
+
+      [this.headPitch, this.headPitchVel]       = springStep(this.headPitch, this.headPitchVel, this.headPitchTarget, 15.0, 6.8);
+      [this.nearEarAngle, this.nearEarVel]      = springStep(this.nearEarAngle, this.nearEarVel, this.nearEarTarget, 56.0, 9.2);
+      [this.farEarAngle, this.farEarVel]        = springStep(this.farEarAngle, this.farEarVel, this.farEarTarget, 62.0, 9.8);
+      [this.tailTipFlick, this.tailTipFlickVel] = springStep(this.tailTipFlick, this.tailTipFlickVel, 0, 26.0, 5.2);
+
+      this.headTurn  += (this.headTurnTarget - this.headTurn) * Math.min(1, dt * 5.0);
+      this.backArch  += (this.backArchTarget - this.backArch) * Math.min(1, dt * 4.2);
+      this.jawOpen   += (this.jawOpenTarget  - this.jawOpen)  * Math.min(1, dt * 9.5);
+      this.pawReveal += (this.pawRevealTarget - this.pawReveal) * Math.min(1, dt * 8.5);
+      this.pawX      += (this.pawTargetX - this.pawX) * Math.min(1, dt * 11.0);
+      this.pawY      += (this.pawTargetY - this.pawY) * Math.min(1, dt * 11.0);
+
+      this.tailReveal += (this.tailRevealTarget - this.tailReveal) * Math.min(1, dt * 2.8);
+      this.tailHeight += (this.tailHeightTarget - this.tailHeight) * Math.min(1, dt * 2.4);
+      this.tailEnergy += (this.tailEnergyTarget - this.tailEnergy) * Math.min(1, dt * 3.0);
+      this.tailPhase  += dt * (1.25 + this.tailEnergy * 1.45);
+
+      // Smooth anatomical neck stretch when lifting head high or arching back!
+      this.headLiftX = -this.headPitch * 0.046 + this.backArch * 0.012;
+      this.headLiftY = this.headPitch * 0.044 - this.breathAmt * 0.0045 - this.backArch * 0.036;
+
+      const targetOpen = clamp(1.0 - this.nearEarAngle * 0.85 - this.headTurn * 0.12, 0.65, 1.24);
+      this.nearEarOpen += (targetOpen - this.nearEarOpen) * Math.min(1, dt * 8);
+
+      const moodPupilBoost = state.moodIdx === 2 ? 0.14 : (state.moodIdx === 1 ? 0.04 : 0.0);
+      this.gazeX += (this.gazeTargetX - this.gazeX) * Math.min(1, dt * 8.5);
+      this.gazeY += (this.gazeTargetY - this.gazeY) * Math.min(1, dt * 8.5);
+      const pTarget = clamp(this.pupilTarget + moodPupilBoost + Math.sin(t * 1.1) * 0.015, 0.22, 0.68);
+      this.pupilWidth += (pTarget - this.pupilWidth) * Math.min(1, dt * 3.8);
+      this.whiskerExcite = Math.max(0, this.whiskerExcite - dt * 0.72);
+
+      // 6) Natural blinking + affectionate feline slow blinks
+      if (!isPetting && !this.yawnActive && this.subState !== 'grooming') {
+        if (this.blinkState === 'open') {
+          this.blinkTimer -= dt;
+          if (this.blinkTimer <= 0) {
+            this.blinkState = 'closing';
+            this.blinkSlow = Math.random() < 0.34;
+            this.blinkTimer = 0;
+          }
+        } else if (this.blinkState === 'closing') {
+          const dur = this.blinkSlow ? 0.24 : 0.085;
+          this.blinkTimer += dt;
+          this.blinkAmt = Math.min(1, this.blinkTimer / dur);
+          if (this.blinkAmt >= 1) {
+            this.blinkState = 'hold';
+            this.blinkTimer = this.blinkSlow ? 0.30 : 0.045;
+          }
+        } else if (this.blinkState === 'hold') {
+          this.blinkTimer -= dt;
+          if (this.blinkTimer <= 0) {
+            this.blinkState = 'opening';
+            this.blinkTimer = 0;
+          }
+        } else if (this.blinkState === 'opening') {
+          const dur = this.blinkSlow ? 0.36 : 0.135;
+          this.blinkTimer += dt;
+          this.blinkAmt = Math.max(0, 1 - this.blinkTimer / dur);
+          if (this.blinkAmt <= 0) {
+            this.blinkState = 'open';
+            this.blinkTimer = 2.6 + Math.random() * 4.2;
+          }
+        }
+      }
+    }
+  };
+
+  // =========================================================================
+  // 7. REAL-TIME LIVE BACKLIGHT SAMPLER
+  // =========================================================================
+  function sampleGlassLight(screenX, screenY) {
+    if (!lightPixels) return [220, 200, 165, 0.5];
+    const u = (screenX - (state.cx - state.R)) / (state.R * 2);
+    const v = (screenY - (state.cy - state.R)) / (state.R * 2);
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) return [0, 0, 0, 0];
+    const ix = Math.max(0, Math.min(LIGHT_RES - 1, (u * LIGHT_RES) | 0));
+    const iy = Math.max(0, Math.min(LIGHT_RES - 1, (v * LIGHT_RES) | 0));
+    const idx = (iy * LIGHT_RES + ix) * 4;
+    const r = lightPixels[idx];
+    const g = lightPixels[idx + 1];
+    const b = lightPixels[idx + 2];
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return [r, g, b, lum];
+  }
+
+  // =========================================================================
+  // 8. PHOTOGRAPHIC VELVETY BLACK CAT GEOMETRY & SOFT FEATHERED FUR SYSTEM
+  // =========================================================================
+  const furRand = mulberry32(314159);
+  const FUR_BACK_COUNT = 260;
+  // Irregularly jittered t-positions along the coat so fur NEVER reads as evenly-spaced eyelashes!
+  const furBackSeeds = Array.from({ length: FUR_BACK_COUNT }, () => ({
+    t: 0.24 + Math.pow(furRand(), 0.85) * 0.72,
+    lenMul: 0.45 + furRand() * 1.15,
+    angOff: (furRand() - 0.5) * 0.85,
+    curve: (furRand() - 0.5) * 0.80,
+    alpha: 0.14 + furRand() * 0.34,
+    width: 0.50 + furRand() * 1.35,
+    stray: furRand() < 0.30
+  }));
+
+  const FUR_CHEST_COUNT = 120;
+  // Sleek upper throat/chest; lush feathered fur starts gently on the lower plush chest (t > 0.40)
+  const furChestSeeds = Array.from({ length: FUR_CHEST_COUNT }, () => ({
+    t: 0.40 + Math.pow(furRand(), 0.90) * 0.57,
+    lenMul: 0.45 + furRand() * 1.10,
+    angOff: (furRand() - 0.5) * 0.75,
+    curve: (furRand() - 0.5) * 0.70,
+    alpha: 0.14 + furRand() * 0.32,
+    width: 0.48 + furRand() * 1.25,
+    stray: furRand() < 0.26
+  }));
+
+  const EAR_FUR_STRANDS = Array.from({ length: 48 }, (_, i) => ({
+    t: i / 47,
+    len: 0.28 + furRand() * 0.68,
+    spread: (furRand() - 0.5) * 0.28,
+    bright: 0.32 + furRand() * 0.68,
+    w: 0.50 + furRand() * 0.85
+  }));
+
+  function evalCubic(p0, p1, p2, p3, t) {
+    const mt = 1 - t;
+    const mt2 = mt * mt, t2 = t * t;
+    const x = mt2 * mt * p0[0] + 3 * mt2 * t * p1[0] + 3 * mt * t2 * p2[0] + t2 * t * p3[0];
+    const y = mt2 * mt * p0[1] + 3 * mt2 * t * p1[1] + 3 * mt * t2 * p2[1] + t2 * t * p3[1];
+    const dx = 3 * mt2 * (p1[0] - p0[0]) + 6 * mt * t * (p2[0] - p1[0]) + 3 * t2 * (p3[0] - p2[0]);
+    const dy = 3 * mt2 * (p1[1] - p0[1]) + 6 * mt * t * (p2[1] - p1[1]) + 3 * t2 * (p3[1] - p2[1]);
+    return [x, y, dx, dy];
+  }
+
+  function evalChainAt(curves, tGlobal) {
+    const total = curves.length;
+    const u = Math.max(0, Math.min(total - 0.0001, tGlobal * total));
+    const idx = Math.floor(u);
+    const lt = u - idx;
+    const seg = curves[idx];
+    const [x, y, dx, dy] = evalCubic(seg[0], seg[1], seg[2], seg[3], lt);
+    const len = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / len, ty: dy / len, tGlobal };
+  }
+
+  function sampleChain(curves, count) {
+    const pts = [];
+    for (let i = 0; i < count; i++) {
+      pts.push(evalChainAt(curves, i / (count - 1)));
+    }
+    return pts;
+  }
+
+  function buildCatPose(cx, cy, R) {
+    const b = cat.breathAmt;
+    const sw = cat.weightSway;
+    const pitch = cat.headPitch;
+    const turn = cat.headTurn;
+    const arch = cat.backArch;
+    const jaw = cat.jawOpen;
+    const cosP = Math.cos(pitch), sinP = Math.sin(pitch);
+
+    const pivX = -0.025 + sw * 0.003 + arch * 0.014;
+    const pivY = -0.055 - b * 0.005 - arch * 0.026;
+
+    const toScreen = (nx, ny) => [cx + nx * R, cy + ny * R];
+    const headPt = (nx, ny) => {
+      // Subtle 3/4 foreshortening when cat turns its head slightly toward viewer!
+      const dx0 = nx - pivX;
+      const dy0 = ny - pivY;
+      const dx = dx0 * (1 - turn * 0.14);
+      const dy = dy0;
+      const rx = pivX + dx * cosP - dy * sinP + cat.headLiftX;
+      const ry = pivY + dx * sinP + dy * cosP + cat.headLiftY;
+      return toScreen(rx, ry);
+    };
+    const earPt = (nx, ny, epX, epY, earAng) => {
+      const ex = nx - epX, ey = ny - epY;
+      const ce = Math.cos(earAng), se = Math.sin(earAng);
+      const lx = epX + ex * ce - ey * se;
+      const ly = epY + ex * se + ey * ce;
+      return headPt(lx, ly);
+    };
+
+    const backInflate = b * 0.013 + arch * 0.032;
+    const chestInflate = b * 0.007 - arch * 0.012;
+
+    // Back contour (gracefully rounded crown -> nape -> arching plush back -> void)
+    const pCrown    = headPt(-0.024, -0.194);
+    const pShoulder = toScreen(-0.365 - backInflate * 0.75 + sw * 0.004, -0.072 - b * 0.009 - arch * 0.044);
+    const pMidBack  = toScreen(-0.562 - backInflate + sw * 0.003, +0.092 - b * 0.006 - arch * 0.038);
+    const pLowerBk  = toScreen(-0.678 - backInflate * 0.8, +0.345 - arch * 0.018);
+    const pHaunch   = toScreen(-0.735 - backInflate * 0.4, +0.580);
+    const pVoidBL   = toScreen(-1.08, +1.08);
+    const pVoidBotL = toScreen(-1.28, +1.38);
+
+    // Front chest contour (smoothly follows neck stretch when head looks high up!)
+    const pVoidBotR = toScreen(-0.22, +1.38);
+    const pLowBase  = toScreen(-0.190, +0.960);
+    const pChestLow = toScreen(-0.114 + chestInflate * 0.7, +0.715);
+    const pChestMid = toScreen(-0.108 + chestInflate, +0.470);
+    const pChestUp  = toScreen(-0.136 + chestInflate * 0.45 + Math.max(0, -pitch) * 0.022, +0.275 - arch * 0.015);
+    const pThroat   = toScreen(
+      -0.044 + sw * 0.002 + cat.headLiftX * 0.55 + Math.max(0, -pitch) * 0.025,
+      +0.104 + cat.headLiftY * 0.65 + Math.min(0, pitch) * 0.035
+    );
+
+    // Hinged lower jaw geometry (when jawOpen > 0, lower chin pivots smoothly open for silhouetted yawn / meow!)
+    const jPivX = +0.046, jPivY = +0.098;
+    const jawAng = jaw * 0.76; // up to ~44 deg crisp feline yawn opening!
+    const jawPt = (nx, ny) => {
+      const dx = nx - jPivX, dy = ny - jPivY;
+      const cj = Math.cos(jawAng), sj = Math.sin(jawAng);
+      return headPt(jPivX + dx * cj - dy * sj, jPivY + dx * sj + dy * cj);
+    };
+
+    const pThroatChin = jawPt(+0.010, +0.108);
+    const pChin       = jawPt(+0.072, +0.156);
+    const pLowerLip   = jawPt(+0.116, +0.126);
+    const pLowerFangB = jawPt(+0.106, +0.116);
+    const pLowerFangT = jawPt(+0.111, +0.102);
+    const pMouthIn    = headPt(+0.068, +0.098);
+    const pUpperFangB = headPt(+0.112, +0.100);
+    const pUpperFangT = headPt(+0.111, +0.115);
+
+    const pMuzzleBot  = headPt(+0.118, +0.114 - jaw * 0.012);
+    const pNoseTip    = headPt(+0.133, +0.082 - jaw * 0.008);
+    const pNoseBridge = headPt(+0.146, +0.024);
+    const pBrow       = headPt(+0.158, -0.044);
+    const pForehead   = headPt(+0.152, -0.096);
+
+    // Far Ear (shifts gently higher/inward when head turns 3/4 toward viewer!)
+    const fPivX = +0.146 - turn * 0.014, fPivY = -0.116 - turn * 0.012;
+    const fBaseLo = earPt(+0.154 - turn * 0.012, -0.092 - turn * 0.01, fPivX, fPivY, cat.farEarAngle);
+    const fEdgeLo = earPt(+0.194 - turn * 0.014, -0.110 - turn * 0.014, fPivX, fPivY, cat.farEarAngle);
+    const fTip    = earPt(+0.236 - turn * 0.018, -0.144 - turn * 0.022, fPivX, fPivY, cat.farEarAngle);
+    const fEdgeHi = earPt(+0.184 - turn * 0.012, -0.146 - turn * 0.016, fPivX, fPivY, cat.farEarAngle);
+    const fBaseHi = earPt(+0.134 - turn * 0.010, -0.140 - turn * 0.010, fPivX, fPivY, cat.farEarAngle);
+
+    // Near Ear (cupped velvety feline triangular ear framing misty gray inner fur!)
+    const nPivX = +0.056 - turn * 0.018, nPivY = -0.148;
+    const nBaseFr = earPt(+0.130 - turn * 0.020, -0.114, nPivX, nPivY, cat.nearEarAngle);
+    const nTip    = earPt(+0.138 - turn * 0.024, -0.194, nPivX, nPivY, cat.nearEarAngle);
+    const nEdgeBk = earPt(+0.068 - turn * 0.016, -0.206, nPivX, nPivY, cat.nearEarAngle);
+    const nBaseBk = earPt(+0.004 - turn * 0.010, -0.190, nPivX, nPivY, cat.nearEarAngle);
+
+    // Near profile eye + optional haunting far eye peeking out during 3/4 head turn!
+    const eyeCenter    = headPt(+0.097 - turn * 0.030, +0.053 - turn * 0.004);
+    const eyeAngle     = 1.18 - turn * 0.42 + pitch;
+    const farEyeCenter = headPt(+0.132 - turn * 0.008, +0.044 - turn * 0.004);
+    const farEyeAngle  = 1.10 - turn * 0.36 + pitch;
+
+    const backCurves = [
+      [pCrown,
+       toScreen(-0.115 + sw * 0.002 + cat.headLiftX * 0.4, -0.192 - b * 0.005 + cat.headLiftY * 0.4 - arch * 0.022),
+       toScreen(-0.275 + sw * 0.003, -0.150 - b * 0.008 - arch * 0.040),
+       pShoulder],
+      [pShoulder,
+       toScreen(-0.445 - backInflate * 0.85, -0.012 - b * 0.008 - arch * 0.042),
+       toScreen(-0.515 - backInflate, +0.046 - b * 0.007 - arch * 0.036),
+       pMidBack],
+      [pMidBack,
+       toScreen(-0.625 - backInflate, +0.170 - arch * 0.024),
+       toScreen(-0.665 - backInflate * 0.9, +0.256 - arch * 0.016),
+       pLowerBk],
+      [pLowerBk,
+       toScreen(-0.692 - backInflate * 0.7, +0.430),
+       toScreen(-0.706 - backInflate * 0.5, +0.510),
+       pHaunch],
+      [pHaunch,
+       toScreen(-0.785, +0.665),
+       toScreen(-0.910, +0.840),
+       pVoidBL]
+    ];
+
+    const chestCurves = [
+      [pThroat,
+       toScreen(-0.078 + chestInflate * 0.2 + Math.max(0, -pitch) * 0.022, +0.155 + cat.headLiftY * 0.3),
+       toScreen(-0.128 + chestInflate * 0.35 + Math.max(0, -pitch) * 0.016, +0.214),
+       pChestUp],
+      [pChestUp,
+       toScreen(-0.142 + chestInflate * 0.5, +0.335),
+       toScreen(-0.120 + chestInflate * 0.85, +0.405),
+       pChestMid],
+      [pChestMid,
+       toScreen(-0.100 + chestInflate * 0.95, +0.545),
+       toScreen(-0.104 + chestInflate * 0.85, +0.640),
+       pChestLow],
+      [pChestLow,
+       toScreen(-0.124 + chestInflate * 0.4, +0.815),
+       toScreen(-0.154, +0.905),
+       pLowBase]
+    ];
+
+    const faceCurves = [
+      [pMuzzleBot, headPt(+0.128, +0.108 - jaw * 0.010), headPt(+0.129, +0.094 - jaw * 0.008), pNoseTip],
+      [pNoseTip, headPt(+0.143, +0.060), headPt(+0.150, +0.038), pNoseBridge],
+      [pNoseBridge, headPt(+0.162, -0.010), headPt(+0.165, -0.034), pBrow],
+      [pBrow, headPt(+0.162, -0.072), headPt(+0.158, -0.088), pForehead]
+    ];
+
+    return {
+      headPt, earPt, jawPt, toScreen, pivX, pivY, fPivX, fPivY, nPivX, nPivY,
+      jaw, turn,
+      pCrown, pShoulder, pMidBack, pLowerBk, pHaunch, pVoidBL, pVoidBotL,
+      pVoidBotR, pLowBase, pChestLow, pChestMid, pChestUp, pThroat,
+      pThroatChin, pChin, pLowerLip, pLowerFangB, pLowerFangT, pMouthIn,
+      pUpperFangB, pUpperFangT, pMuzzleBot, pNoseTip, pNoseBridge, pBrow, pForehead,
+      fBaseLo, fEdgeLo, fTip, fEdgeHi, fBaseHi,
+      nBaseFr, nTip, nEdgeBk, nBaseBk,
+      eyeCenter, eyeAngle, farEyeCenter, farEyeAngle,
+      backCurves, chestCurves, faceCurves
+    };
+  }
+
+  function traceCatSilhouette(c, pose) {
+    c.beginPath();
+    c.moveTo(pose.pCrown[0], pose.pCrown[1]);
+    for (const seg of pose.backCurves) {
+      c.bezierCurveTo(seg[1][0], seg[1][1], seg[2][0], seg[2][1], seg[3][0], seg[3][1]);
+    }
+    c.lineTo(pose.pVoidBotL[0], pose.pVoidBotL[1]);
+    c.lineTo(pose.pVoidBotR[0], pose.pVoidBotR[1]);
+    c.lineTo(pose.pLowBase[0], pose.pLowBase[1]);
+
+    for (let i = pose.chestCurves.length - 1; i >= 0; i--) {
+      const seg = pose.chestCurves[i];
+      c.bezierCurveTo(seg[2][0], seg[2][1], seg[1][0], seg[1][1], seg[0][0], seg[0][1]);
+    }
+
+    // Tucked throat -> hinged lower chin
+    c.bezierCurveTo(
+      pose.pThroatChin[0], pose.pThroatChin[1],
+      pose.jawPt(+0.022, +0.148)[0], pose.jawPt(+0.022, +0.148)[1],
+      pose.pChin[0], pose.pChin[1]
+    );
+
+    if (pose.jaw > 0.05) {
+      // Articulated open feline jaw silhouette (glowing stained glass shines right between the silhouetted jaws & tiny fangs!)
+      c.quadraticCurveTo(pose.jawPt(+0.098, +0.152)[0], pose.jawPt(+0.098, +0.152)[1], pose.pLowerLip[0], pose.pLowerLip[1]);
+      if (pose.jaw > 0.25) {
+        c.lineTo(pose.pLowerFangB[0], pose.pLowerFangB[1]);
+        c.lineTo(pose.pLowerFangT[0], pose.pLowerFangT[1]);
+      }
+      c.quadraticCurveTo(pose.jawPt(+0.082, +0.114)[0], pose.jawPt(+0.082, +0.114)[1], pose.pMouthIn[0], pose.pMouthIn[1]);
+      if (pose.jaw > 0.25) {
+        c.quadraticCurveTo(pose.headPt(+0.095, +0.098)[0], pose.headPt(+0.095, +0.098)[1], pose.pUpperFangB[0], pose.pUpperFangB[1]);
+        c.lineTo(pose.pUpperFangT[0], pose.pUpperFangT[1]);
+      }
+      c.lineTo(pose.pMuzzleBot[0], pose.pMuzzleBot[1]);
+    } else {
+      c.bezierCurveTo(
+        pose.headPt(+0.096, +0.155)[0], pose.headPt(+0.096, +0.155)[1],
+        pose.headPt(+0.114, +0.136)[0], pose.headPt(+0.114, +0.136)[1],
+        pose.pMuzzleBot[0], pose.pMuzzleBot[1]
+      );
+    }
+
+    for (const seg of pose.faceCurves) {
+      c.bezierCurveTo(seg[1][0], seg[1][1], seg[2][0], seg[2][1], seg[3][0], seg[3][1]);
+    }
+
+    c.quadraticCurveTo(pose.fBaseLo[0], pose.fBaseLo[1], pose.fEdgeLo[0], pose.fEdgeLo[1]);
+    c.quadraticCurveTo(pose.fTip[0] + 1, pose.fTip[1] + 1.5, pose.fTip[0], pose.fTip[1]);
+    c.quadraticCurveTo(pose.fEdgeHi[0], pose.fEdgeHi[1], pose.fBaseHi[0], pose.fBaseHi[1]);
+
+    // Smoothly rounded velvety feline near ear
+    const nTipL = pose.earPt(+0.118 - pose.turn * 0.022, -0.194, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+    const nTipR = pose.earPt(+0.138 - pose.turn * 0.022, -0.172, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+    c.quadraticCurveTo(pose.nBaseFr[0], pose.nBaseFr[1], nTipR[0], nTipR[1]);
+    c.quadraticCurveTo(pose.nTip[0], pose.nTip[1], nTipL[0], nTipL[1]);
+    c.quadraticCurveTo(pose.nEdgeBk[0], pose.nEdgeBk[1], pose.nBaseBk[0], pose.nBaseBk[1]);
+
+    c.quadraticCurveTo(
+      pose.headPt(-0.010, -0.194)[0], pose.headPt(-0.010, -0.194)[1],
+      pose.pCrown[0], pose.pCrown[1]
+    );
+    c.closePath();
+  }
+
+  // Soft plush body silhouette (used for smoky depth-of-field fur feathering on back/haunch/chest!)
+  function traceFluffyBodyHalo(c, pose) {
+    c.beginPath();
+    c.moveTo(pose.pShoulder[0] + 4, pose.pShoulder[1] - 4);
+    for (let i = 1; i < pose.backCurves.length; i++) {
+      const seg = pose.backCurves[i];
+      c.bezierCurveTo(seg[1][0], seg[1][1], seg[2][0], seg[2][1], seg[3][0], seg[3][1]);
+    }
+    c.lineTo(pose.pVoidBotL[0], pose.pVoidBotL[1]);
+    c.lineTo(pose.pVoidBotR[0], pose.pVoidBotR[1]);
+    c.lineTo(pose.pLowBase[0], pose.pLowBase[1]);
+    for (let i = pose.chestCurves.length - 1; i >= 1; i--) {
+      const seg = pose.chestCurves[i];
+      c.bezierCurveTo(seg[2][0], seg[2][1], seg[1][0], seg[1][1], seg[0][0], seg[0][1]);
+    }
+    c.closePath();
+  }
+
+  // Articulated Plush Velvet Front Paw (for playful swatting at motes/lure AND rhythmic face/ear grooming!)
+  function drawFrontPaw(c, cx, cy, R) {
+    if (cat.pawReveal <= 0.02) return;
+    const rev = cat.pawReveal;
+
+    // Shoulder tucked deep inside dark chest; paw arcs smoothly forward & up!
+    const shX = cx - R * 0.20, shY = cy + R * 0.42;
+    const tipX = cx + R * lerp(-0.14, cat.pawX, rev);
+    const tipY = cy + R * lerp(0.46, cat.pawY, rev);
+
+    // Natural bent feline elbow/wrist joint
+    const elX = lerp(shX, tipX, 0.48) - R * 0.055 * rev;
+    const elY = lerp(shY, tipY, 0.56) + R * 0.11 * rev;
+    const wrX = lerp(elX, tipX, 0.65) + R * 0.015;
+    const wrY = lerp(elY, tipY, 0.58) + R * 0.03;
+
+    const segs = 16;
+    const left = [], right = [];
+    const p0 = [shX, shY], p1 = [elX, elY], p2 = [wrX, wrY], p3 = [tipX, tipY];
+
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const [x, y, dx, dy] = evalCubic(p0, p1, p2, p3, u);
+      const l = Math.hypot(dx, dy) || 1;
+      const nx = -dy / l, ny = dx / l;
+      // Sleek plush forearm tapering smoothly to wrist, then swelling into soft velvety feline paw-mitten!
+      const pawFlare = u > 0.76 ? Math.sin(((u - 0.76) / 0.24) * Math.PI) * 0.020 : 0;
+      const rad = R * (0.048 * (1 - u * 0.44) + pawFlare) * (0.45 + 0.55 * rev);
+      left.push([x + nx * rad, y + ny * rad, nx, ny]);
+      right.push([x - nx * rad, y - ny * rad, -nx, -ny]);
+    }
+
+    const tracePaw = () => {
+      c.beginPath();
+      c.moveTo(left[0][0], left[0][1]);
+      for (let i = 1; i <= segs; i++) c.lineTo(left[i][0], left[i][1]);
+      const tip = evalCubic(p0, p1, p2, p3, 1);
+      const tl = Math.hypot(tip[2], tip[3]) || 1;
+      const tx = tip[2] / tl, ty = tip[3] / tl;
+      c.quadraticCurveTo(tip[0] + tx * R * 0.040, tip[1] + ty * R * 0.040, right[segs][0], right[segs][1]);
+      for (let i = segs - 1; i >= 0; i--) c.lineTo(right[i][0], right[i][1]);
+      c.closePath();
+    };
+
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    c.shadowBlur = Math.max(3, R * 0.016);
+    c.fillStyle = '#000000';
+    tracePaw();
+    c.fill();
+    c.shadowBlur = 0;
+
+    // Live stained-glass rim backlighting ONLY where the paw emerges outside the cat's own silhouette!
+    if (cat.subState !== 'grooming' && cat.activityMode !== 'grooming') {
+      c.globalCompositeOperation = 'screen';
+      c.lineCap = 'round';
+      for (let i = 5; i < segs; i++) {
+        const pt = left[i];
+        if (pt[0] < cx + R * 0.02 && pt[1] < cy + R * 0.22) continue;
+        const [lr, lg, lb, lum] = sampleGlassLight(pt[0], pt[1]);
+        if (lum > 0.16) {
+          c.strokeStyle = `rgba(${lr}, ${lg}, ${lb}, ${Math.min(0.24, lum * 0.26 * rev)})`;
+          c.lineWidth = Math.max(1.4, R * 0.007);
+          c.beginPath();
+          c.moveTo(left[i - 1][0], left[i - 1][1]);
+          c.lineTo(pt[0], pt[1]);
+          c.stroke();
+        }
+      }
+    }
+    c.restore();
+  }
+
+  // Always-Living 5-Point Traveling-Wave Plush Velvet Tail (reactive to mood, motion & cursor!)
+  function drawLivingTail(c, cx, cy, R) {
+    if (cat.tailReveal <= 0.02) return;
+    const rev = cat.tailReveal;
+    const h = cat.tailHeight;
+    const ph = cat.tailPhase;
+    const amp = 0.024 + cat.tailEnergy * 0.028;
+    const flick = cat.tailTipFlick * 0.035;
+    const avoid = cat.tailAvoid * 0.08;
+
+    const w1 = Math.sin(ph) * amp;
+    const w2 = Math.sin(ph - 1.05) * amp * 1.45;
+    const w3 = Math.sin(ph - 2.15) * amp * 1.95 + flick;
+
+    // Sweeps organically from deep bottom-left shadow along lower glass arc, curling gracefully upward at tip!
+    const p0 = [cx - R * 0.28, cy + R * 1.04];
+    const p1 = [cx - R * (0.04 - 0.05 * rev), cy + R * (1.03 - 0.015 * rev + w1 * 0.6)];
+    const p2 = [cx + R * (0.12 + 0.14 * rev - avoid * 0.5), cy + R * (1.01 - (0.03 + 0.09 * h) * rev + w2)];
+    const p3 = [
+      cx + R * (0.14 + (0.18 + 0.08 * h) * rev + w3 * 1.2 - avoid),
+      cy + R * (0.98 - (0.12 + 0.22 * h) * rev + w3 * 0.85 - avoid * 0.7)
+    ];
+
+    const segs = 28;
+    const left = [], right = [];
+    for (let i = 0; i <= segs; i++) {
+      const u = i / segs;
+      const [x, y, dx, dy] = evalCubic(p0, p1, p2, p3, u);
+      const l = Math.hypot(dx, dy) || 1;
+      const nx = -dy / l, ny = dx / l;
+      const rad = R * (0.044 * (1 - u * 0.40) + 0.009 * Math.sin(u * Math.PI));
+      left.push([x + nx * rad, y + ny * rad, nx, ny]);
+      right.push([x - nx * rad, y - ny * rad, -nx, -ny]);
+    }
+
+    const traceTail = () => {
+      c.beginPath();
+      c.moveTo(left[0][0], left[0][1]);
+      for (let i = 1; i <= segs; i++) c.lineTo(left[i][0], left[i][1]);
+      const tip = evalCubic(p0, p1, p2, p3, 1);
+      const tl = Math.hypot(tip[2], tip[3]) || 1;
+      c.quadraticCurveTo(tip[0] + (tip[2] / tl) * R * 0.038, tip[1] + (tip[3] / tl) * R * 0.038, right[segs][0], right[segs][1]);
+      for (let i = segs - 1; i >= 0; i--) c.lineTo(right[i][0], right[i][1]);
+      c.closePath();
+    };
+
+    c.save();
+    c.shadowColor = 'rgba(0, 0, 0, 0.72)';
+    c.shadowBlur = Math.max(4, R * 0.026);
+    c.fillStyle = '#000000';
+    traceTail();
+    c.fill();
+    c.shadowBlur = 0;
+
+    c.globalCompositeOperation = 'screen';
+    for (let i = 4; i < segs; i++) {
+      const pt = left[i];
+      const [lr, lg, lb, lum] = sampleGlassLight(pt[0], pt[1]);
+      if (lum > 0.14) {
+        c.strokeStyle = `rgba(${lr}, ${lg}, ${lb}, ${Math.min(0.28, lum * 0.32 * rev)})`;
+        c.lineWidth = R * 0.012;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(left[i - 1][0], left[i - 1][1]);
+        c.lineTo(pt[0], pt[1]);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  function drawLivingCat(c, cx, cy, R, t) {
+    const mood = MOODS[state.moodIdx];
+    const pose = buildCatPose(cx, cy, R);
+
+    drawLivingTail(c, cx, cy, R);
+
+    const backPts  = sampleChain(pose.backCurves, 84);
+    const chestPts = sampleChain(pose.chestCurves, 56);
+
+    // -----------------------------------------------------------------------
+    // PASS 1: REAL-TIME OPTICAL BACKLIGHT WRAP (Stained Glass Glowing Around Fur)
+    // -----------------------------------------------------------------------
+    c.save();
+    c.globalCompositeOperation = 'screen';
+
+    for (let i = 8; i < backPts.length - 3; i += 2) {
+      const p = backPts[i];
+      const nx = -p.ty, ny = p.tx; // true outward normal (up-left from back!)
+      const [lr, lg, lb, lum] = sampleGlassLight(p.x + nx * R * 0.025, p.y + ny * R * 0.025);
+      if (lum < 0.10) continue;
+
+      const fluff = 0.016 + 0.038 * Math.pow(Math.sin(Math.min(1, p.tGlobal * 1.16) * Math.PI), 0.72);
+      const rad = R * fluff;
+      const alpha = Math.min(0.24, lum * 0.26);
+      const gx = p.x + nx * rad * 0.26, gy = p.y + ny * rad * 0.26;
+      const g = c.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      g.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, ${alpha})`);
+      g.addColorStop(0.55, `rgba(${lr}, ${lg}, ${lb}, ${alpha * 0.28})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(gx, gy, rad, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    for (let i = 4; i < chestPts.length - 2; i += 2) {
+      const p = chestPts[i];
+      const nx = p.ty, ny = -p.tx; // true outward normal (right from chest!)
+      const [lr, lg, lb, lum] = sampleGlassLight(p.x + nx * R * 0.020, p.y + ny * R * 0.020);
+      if (lum < 0.10) continue;
+
+      const fluff = 0.012 + 0.025 * Math.sin(p.tGlobal * Math.PI);
+      const rad = R * fluff;
+      const alpha = Math.min(0.22, lum * 0.24);
+      const gx = p.x + nx * rad * 0.22, gy = p.y + ny * rad * 0.22;
+      const g = c.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      g.addColorStop(0, `rgba(${lr}, ${lg}, ${lb}, ${alpha})`);
+      g.addColorStop(0.55, `rgba(${lr}, ${lg}, ${lb}, ${alpha * 0.26})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(gx, gy, rad, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+
+    // -----------------------------------------------------------------------
+    // PASS 2: ULTRA-FAST SMOKY DEPTH-OF-FIELD FUR HALO (Baked on 220x220 buffer!)
+    // Zero ctx.filter stalls — silky 60 FPS photographic soft-edged cat coat!
+    // -----------------------------------------------------------------------
+    {
+      const hR = HALO_RES * 0.44;
+      const hcx = HALO_RES * 0.5, hcy = HALO_RES * 0.5;
+      const hPose = buildCatPose(hcx, hcy, hR);
+
+      haloCtx.clearRect(0, 0, HALO_RES, HALO_RES);
+      haloCtx.save();
+      // 2a. Lush outer smoky coat halo along back, haunch & lower chest
+      haloCtx.shadowColor = 'rgba(0, 0, 0, 0.72)';
+      haloCtx.shadowBlur = 11;
+      haloCtx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+      traceFluffyBodyHalo(haloCtx, hPose);
+      haloCtx.fill();
+      // 2b. Mid feathery fur diffusion
+      haloCtx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      haloCtx.shadowBlur = 5;
+      haloCtx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+      traceFluffyBodyHalo(haloCtx, hPose);
+      haloCtx.fill();
+      // 2c. Soft velvety edge around head, ears & throat
+      haloCtx.shadowColor = 'rgba(0, 0, 0, 0.88)';
+      haloCtx.shadowBlur = 2.2;
+      haloCtx.fillStyle = '#000000';
+      traceCatSilhouette(haloCtx, hPose);
+      haloCtx.fill();
+      haloCtx.restore();
+
+      const drawSpan = (R / hR) * HALO_RES;
+      c.drawImage(haloCanvas, cx - drawSpan * 0.5, cy - drawSpan * 0.5, drawSpan, drawSpan);
+    }
+
+    // 2d. Pitch-black velvet core silhouette (merges 100% seamlessly into #000000 void!)
+    c.save();
+    traceCatSilhouette(c, pose);
+    c.fillStyle = '#000000';
+    c.fill();
+    c.restore();
+
+    // -----------------------------------------------------------------------
+    // PASS 3: JITTERED OVERLAPPING FEATHERY COAT WISPS (ZERO ctx.filter — 60 FPS!)
+    // Properly rotated strictly OUTWARD along normal/tangent so ZERO wisps cut inward!
+    // -----------------------------------------------------------------------
+    c.save();
+    c.lineCap = 'round';
+
+    // 3a. Plush back & haunch downy fur wisps (strictly outward up-left from silhouette!)
+    for (let i = 0; i < FUR_BACK_COUNT; i++) {
+      const seed = furBackSeeds[i];
+      const p = evalChainAt(pose.backCurves, seed.t);
+      const nx = -p.ty, ny = p.tx; // guaranteed outward up-left normal from back!
+      const [lr, lg, lb, lum] = sampleGlassLight(p.x + nx * R * 0.028, p.y + ny * R * 0.028);
+
+      const ramp = Math.min(1, (seed.t - 0.24) / 0.18);
+      const zoneFluff = ramp * (0.015 + 0.038 * Math.sin(Math.min(1, seed.t * 1.12) * Math.PI));
+      const baseLen = R * zoneFluff * seed.lenMul;
+
+      // Proper angular combination in local (normal, tangent) frame — ALWAYS strictly outward!
+      const sweep = 0.68 + seed.angOff * 0.34;
+      const nComp = Math.max(0.55, 0.78 - Math.abs(seed.angOff) * 0.20);
+      const dirX = nx * nComp + p.tx * sweep;
+      const dirY = ny * nComp + p.ty * sweep;
+      const dl = Math.hypot(dirX, dirY) || 1;
+      const ux = dirX / dl, uy = dirY / dl;
+
+      const x0 = p.x - nx * R * 0.008;
+      const y0 = p.y - ny * R * 0.008;
+      const xm = p.x + ux * baseLen * 0.52;
+      const ym = p.y + uy * baseLen * 0.52;
+      const x1 = p.x + ux * baseLen;
+      const y1 = p.y + uy * baseLen;
+
+      c.strokeStyle = `rgba(0, 0, 0, ${(seed.alpha * 0.80 + 0.16).toFixed(2)})`;
+      c.lineWidth = Math.max(0.75, R * 0.0038 * seed.width);
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(xm, ym);
+      c.stroke();
+
+      c.strokeStyle = `rgba(0, 0, 0, ${(seed.alpha * 0.38).toFixed(2)})`;
+      c.lineWidth = Math.max(0.45, R * 0.0020 * seed.width);
+      c.beginPath();
+      c.moveTo(xm, ym);
+      c.lineTo(x1, y1);
+      c.stroke();
+
+      // Delicate backlit guard hair strictly OUTSIDE the coat edge!
+      if (lum > 0.18 && seed.stray) {
+        const gsX = p.x + ux * baseLen * 0.56;
+        const gsY = p.y + uy * baseLen * 0.56;
+        const tx1 = p.x + ux * baseLen * 1.24;
+        const ty1 = p.y + uy * baseLen * 1.24;
+        c.strokeStyle = `rgba(${Math.min(255, lr + 34)}, ${Math.min(255, lg + 28)}, ${Math.min(255, lb + 22)}, ${(Math.min(0.24, lum * 0.26)).toFixed(2)})`;
+        c.lineWidth = Math.max(0.45, R * 0.0011);
+        c.beginPath();
+        c.moveTo(gsX, gsY);
+        c.lineTo(tx1, ty1);
+        c.stroke();
+      }
+    }
+
+    // 3b. Plush lower chest & front belly downy wisps (strictly outward right!)
+    for (let i = 0; i < FUR_CHEST_COUNT; i++) {
+      const seed = furChestSeeds[i];
+      const p = evalChainAt(pose.chestCurves, seed.t);
+      const nx = p.ty, ny = -p.tx; // guaranteed outward right normal from chest!
+      const [lr, lg, lb, lum] = sampleGlassLight(p.x + nx * R * 0.022, p.y + ny * R * 0.022);
+
+      const ramp = Math.min(1, (seed.t - 0.40) / 0.18);
+      const zoneFluff = ramp * (0.010 + 0.026 * Math.sin(seed.t * Math.PI));
+      const baseLen = R * zoneFluff * seed.lenMul;
+
+      const sweep = 0.64 + seed.angOff * 0.30;
+      const nComp = Math.max(0.55, 0.76 - Math.abs(seed.angOff) * 0.20);
+      const dirX = nx * nComp + p.tx * sweep;
+      const dirY = ny * nComp + p.ty * sweep;
+      const dl = Math.hypot(dirX, dirY) || 1;
+      const ux = dirX / dl, uy = dirY / dl;
+
+      const x0 = p.x - nx * R * 0.008;
+      const y0 = p.y - ny * R * 0.008;
+      const xm = p.x + ux * baseLen * 0.52;
+      const ym = p.y + uy * baseLen * 0.52;
+      const x1 = p.x + ux * baseLen;
+      const y1 = p.y + uy * baseLen;
+
+      c.strokeStyle = `rgba(0, 0, 0, ${(seed.alpha * 0.76 + 0.14).toFixed(2)})`;
+      c.lineWidth = Math.max(0.7, R * 0.0034 * seed.width);
+      c.beginPath();
+      c.moveTo(x0, y0);
+      c.lineTo(xm, ym);
+      c.stroke();
+
+      c.strokeStyle = `rgba(0, 0, 0, ${(seed.alpha * 0.34).toFixed(2)})`;
+      c.lineWidth = Math.max(0.42, R * 0.0018 * seed.width);
+      c.beginPath();
+      c.moveTo(xm, ym);
+      c.lineTo(x1, y1);
+      c.stroke();
+
+      if (lum > 0.18 && seed.stray) {
+        const gsX = p.x + ux * baseLen * 0.56;
+        const gsY = p.y + uy * baseLen * 0.56;
+        const tx1 = p.x + ux * baseLen * 1.22;
+        const ty1 = p.y + uy * baseLen * 1.22;
+        c.strokeStyle = `rgba(${Math.min(255, lr + 30)}, ${Math.min(255, lg + 24)}, ${Math.min(255, lb + 18)}, ${(Math.min(0.22, lum * 0.24)).toFixed(2)})`;
+        c.lineWidth = Math.max(0.45, R * 0.0011);
+        c.beginPath();
+        c.moveTo(gsX, gsY);
+        c.lineTo(tx1, ty1);
+        c.stroke();
+      }
+    }
+    c.restore();
+
+    // -----------------------------------------------------------------------
+    // PASS 4: SUBTLE PHOTOGRAPHIC INTERIOR DETAILS (Clipped inside cat!)
+    // -----------------------------------------------------------------------
+    c.save();
+    traceCatSilhouette(c, pose);
+    c.clip();
+
+    // 4a. Subtle matte photographic fur sheen along bridge of nose, cheek & brow
+    const noseSheen = pose.headPt(+0.130, +0.025);
+    const nG = c.createRadialGradient(noseSheen[0], noseSheen[1], R * 0.004, noseSheen[0], noseSheen[1], R * 0.075);
+    nG.addColorStop(0.0, 'rgba(104, 102, 98, 0.26)');
+    nG.addColorStop(0.45, 'rgba(54, 52, 50, 0.14)');
+    nG.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = nG;
+    c.fillRect(noseSheen[0] - R * 0.09, noseSheen[1] - R * 0.09, R * 0.18, R * 0.18);
+
+    const browSheen = pose.headPt(+0.134, -0.052);
+    const bG = c.createRadialGradient(browSheen[0], browSheen[1], R * 0.003, browSheen[0], browSheen[1], R * 0.064);
+    bG.addColorStop(0.0, 'rgba(88, 86, 82, 0.20)');
+    bG.addColorStop(0.55, 'rgba(38, 37, 36, 0.09)');
+    bG.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = bG;
+    c.fillRect(browSheen[0] - R * 0.08, browSheen[1] - R * 0.08, R * 0.16, R * 0.16);
+
+    const muzSheen = pose.headPt(+0.112, +0.098);
+    const mG = c.createRadialGradient(muzSheen[0], muzSheen[1], 0, muzSheen[0], muzSheen[1], R * 0.044);
+    mG.addColorStop(0.0, 'rgba(82, 80, 76, 0.20)');
+    mG.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = mG;
+    c.fillRect(muzSheen[0] - R * 0.06, muzSheen[1] - R * 0.06, R * 0.12, R * 0.12);
+
+    // 4b. ICONIC CUPPED SILVER-GRAY INNER EAR FUR (Exact anatomical triangular ear of photo!)
+    {
+      const open = cat.nearEarOpen;
+      const eRoot = pose.earPt(+0.036, -0.145, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+      const eMid  = pose.earPt(+0.082, -0.150, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+      const eTipI = pose.earPt(+0.120, -0.178, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+      const eTop  = pose.earPt(+0.068, -0.184, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+      const eBot  = pose.earPt(+0.104, -0.114, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+
+      const [er, eg, eb] = mood.earFurTint;
+      c.save();
+      const earGrad = c.createRadialGradient(eMid[0], eMid[1], R * 0.005, eMid[0], eMid[1], R * 0.064 * open);
+      earGrad.addColorStop(0.0, `rgba(${er}, ${eg}, ${eb}, ${0.58 * open})`);
+      earGrad.addColorStop(0.42, `rgba(${(er * 0.72) | 0}, ${(eg * 0.72) | 0}, ${(eb * 0.72) | 0}, ${0.32 * open})`);
+      earGrad.addColorStop(0.80, `rgba(${(er * 0.35) | 0}, ${(eg * 0.35) | 0}, ${(eb * 0.35) | 0}, ${0.10 * open})`);
+      earGrad.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+
+      c.beginPath();
+      c.moveTo(eRoot[0], eRoot[1]);
+      c.quadraticCurveTo(eTop[0], eTop[1], eTipI[0], eTipI[1]);
+      c.quadraticCurveTo(eBot[0], eBot[1], eRoot[0], eRoot[1]);
+      c.closePath();
+      c.fillStyle = earGrad;
+      c.fill();
+
+      // Delicate feathery pale-silver ear-furnishing wisps sweeping from upper ear rim across dark hollow
+      c.lineCap = 'round';
+      for (const s of EAR_FUR_STRANDS) {
+        const u = s.t;
+        const bx = eRoot[0] + (eTop[0] - eRoot[0]) * (0.12 + u * 0.78);
+        const by = eRoot[1] + (eTop[1] - eRoot[1]) * (0.12 + u * 0.78);
+        const tx = eBot[0]  + (eTipI[0] - eBot[0]) * (0.12 + u * 0.80);
+        const ty = eBot[1]  + (eTipI[1] - eBot[1]) * (0.12 + u * 0.80);
+        const lx = bx + (tx - bx) * s.len * open;
+        const ly = by + (ty - by) * s.len * open + s.spread * R * 0.018;
+
+        const sg = c.createLinearGradient(bx, by, lx, ly);
+        sg.addColorStop(0, `rgba(${Math.min(255, er + 44)}, ${Math.min(255, eg + 42)}, ${Math.min(255, eb + 40)}, ${(0.14 + 0.32 * s.bright) * open})`);
+        sg.addColorStop(0.7, `rgba(${er}, ${eg}, ${eb}, ${(0.08 + 0.14 * s.bright) * open})`);
+        sg.addColorStop(1, 'rgba(18, 16, 16, 0)');
+        c.strokeStyle = sg;
+        c.lineWidth = Math.max(0.55, R * 0.0020 * s.w);
+        c.beginPath();
+        c.moveTo(bx, by);
+        c.quadraticCurveTo((bx + lx) * 0.52, (by + ly) * 0.48 - R * 0.004, lx, ly);
+        c.stroke();
+      }
+
+      // Dark anatomical tragus & deep inner ear canal hollow + subtle pale rim catchlight below it
+      const tragus = pose.earPt(+0.072, -0.128, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+      const tGrad = c.createRadialGradient(tragus[0], tragus[1], 0, tragus[0], tragus[1], R * 0.032);
+      tGrad.addColorStop(0, 'rgba(0, 0, 0, 0.90)');
+      tGrad.addColorStop(0.55, 'rgba(0, 0, 0, 0.45)');
+      tGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      c.fillStyle = tGrad;
+      c.beginPath();
+      c.arc(tragus[0], tragus[1], R * 0.032, 0, Math.PI * 2);
+      c.fill();
+
+      // Subtle cool silvery rim wisps blending softly along lower ear notch
+      const notch = pose.earPt(+0.080, -0.118, pose.nPivX, pose.nPivY, cat.nearEarAngle);
+      const nchG = c.createRadialGradient(notch[0], notch[1], 0, notch[0], notch[1], R * 0.024);
+      nchG.addColorStop(0, `rgba(${Math.min(255, er + 18)}, ${Math.min(255, eg + 18)}, ${Math.min(255, eb + 16)}, ${0.22 * open})`);
+      nchG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      c.fillStyle = nchG;
+      c.beginPath();
+      c.arc(notch[0], notch[1], R * 0.024, 0, Math.PI * 2);
+      c.fill();
+
+      // Velvety dark outer ear-rim shadow wrapping cleanly around upper edge of ear
+      c.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+      c.lineWidth = Math.max(2.5, R * 0.011);
+      c.beginPath();
+      c.moveTo(pose.nBaseBk[0], pose.nBaseBk[1]);
+      c.quadraticCurveTo(pose.nEdgeBk[0], pose.nEdgeBk[1], pose.nTip[0], pose.nTip[1]);
+      c.stroke();
+      c.restore();
+    }
+
+    // 4c. PHOTOGRAPHIC FELINE EYES (Near side-profile dome + haunting far eye during 3/4 head turn!)
+    {
+      const drawOneEye = (center, ang, lenScale, hgtScale, alphaMul) => {
+        if (alphaMul <= 0.02) return;
+        const [ex, ey] = center;
+        const eLen = R * 0.0245 * lenScale;
+        const eHgt = R * 0.0135 * hgtScale;
+        const openFrac = Math.max(0.0, 1.0 - cat.blinkAmt);
+
+        c.save();
+        c.globalAlpha = alphaMul;
+        c.translate(ex, ey);
+        c.rotate(ang);
+
+        if (openFrac > 0.03) {
+          const topY = -eHgt * (0.92 - cat.blinkAmt * 1.15);
+          const botY = +eHgt * (0.86 - cat.blinkAmt * 0.65);
+
+          c.beginPath();
+          c.moveTo(-eLen * 0.94, 0);
+          c.quadraticCurveTo(0, topY * 1.55, +eLen * 0.92, eHgt * 0.08);
+          c.quadraticCurveTo(+eLen * 0.05, botY * 1.38, -eLen * 0.94, 0);
+          c.closePath();
+
+          c.save();
+          c.clip();
+
+          const [ir, ig, ib] = mood.eyeTint;
+          const gx = cat.gazeY * eLen * 0.22;
+          const gy = -cat.gazeX * eHgt * 0.18;
+
+          const irisG = c.createRadialGradient(gx - eLen * 0.08, gy - eHgt * 0.12, eHgt * 0.08, gx, gy, eLen * 1.06);
+          irisG.addColorStop(0.0, `rgb(${Math.min(255, ir + 46)}, ${Math.min(255, ig + 48)}, ${Math.min(255, ib + 46)})`);
+          irisG.addColorStop(0.45, `rgb(${ir}, ${ig}, ${ib})`);
+          irisG.addColorStop(0.78, `rgb(${(ir * 0.44) | 0}, ${(ig * 0.46) | 0}, ${(ib * 0.44) | 0})`);
+          irisG.addColorStop(1.0, 'rgb(12, 13, 12)');
+          c.fillStyle = irisG;
+          c.fillRect(-eLen * 1.2, -eHgt * 1.4, eLen * 2.4, eHgt * 2.8);
+
+          const slitW = eLen * 0.44;
+          const slitH = eHgt * cat.pupilWidth * 0.95;
+          c.fillStyle = 'rgba(4, 4, 5, 0.92)';
+          c.beginPath();
+          c.ellipse(gx + eLen * 0.06, gy + eHgt * 0.22, slitW, slitH, 0.12, 0, Math.PI * 2);
+          c.fill();
+
+          const lidShad = c.createLinearGradient(0, +eHgt * 1.1, 0, -eHgt * 0.4);
+          lidShad.addColorStop(0, 'rgba(0, 0, 0, 0.84)');
+          lidShad.addColorStop(0.55, 'rgba(0, 0, 0, 0.24)');
+          lidShad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          c.fillStyle = lidShad;
+          c.fillRect(-eLen * 1.2, -eHgt * 1.3, eLen * 2.4, eHgt * 2.6);
+
+          const [cr, cg, cb] = mood.moteColor;
+          c.fillStyle = `rgba(${cr}, ${cg}, ${cb}, 0.92)`;
+          c.beginPath();
+          c.ellipse(gx - eLen * 0.18, gy - eHgt * 0.22, eLen * 0.18, eHgt * 0.16, -0.15, 0, Math.PI * 2);
+          c.fill();
+
+          c.fillStyle = `rgba(${cr}, ${cg}, ${cb}, 0.34)`;
+          c.beginPath();
+          c.ellipse(gx + eLen * 0.22, gy - eHgt * 0.06, eLen * 0.14, eHgt * 0.08, 0.1, 0, Math.PI * 2);
+          c.fill();
+
+          c.restore();
+
+          c.strokeStyle = 'rgba(0, 0, 0, 0.96)';
+          c.lineWidth = Math.max(1.4, R * 0.0046);
+          c.stroke();
+        } else {
+          // Contented curved closed-eye crescent (especially visible during petting bliss!)
+          c.strokeStyle = `rgba(88, 84, 78, ${0.38 + cat.petBliss * 0.26})`;
+          c.lineWidth = Math.max(0.85, R * 0.0028);
+          c.beginPath();
+          c.moveTo(-eLen * 0.84, eHgt * 0.06);
+          c.quadraticCurveTo(0, eHgt * (0.26 + cat.petBliss * 0.22), +eLen * 0.84, eHgt * 0.10);
+          c.stroke();
+        }
+        c.restore();
+      };
+
+      // Primary near eye (widens slightly as head turns toward viewer)
+      drawOneEye(pose.eyeCenter, pose.eyeAngle, 1.0 + pose.turn * 0.12, 1.0 + pose.turn * 0.26, 1.0);
+      // Haunting second eye peeking subtly from far cheek when cat turns 3/4 to look at you!
+      if (pose.turn > 0.24) {
+        const farA = clamp((pose.turn - 0.24) / 0.52, 0, 0.92);
+        drawOneEye(pose.farEyeCenter, pose.farEyeAngle, 0.78, 0.72, farA);
+      }
+    }
+
+    c.restore(); // unclip interior cat details
+
+    // -----------------------------------------------------------------------
+    // PASS 5: WHISPER-FINE BACKLIT WHISKERS & BROW VIBRISSAE
+    // -----------------------------------------------------------------------
+    c.save();
+    c.lineCap = 'round';
+    const wTwitch = Math.sin(t * 16.5) * cat.whiskerExcite * 0.045;
+
+    const whiskers = [
+      { ox: +0.108, oy: +0.100, ang: +0.28, len: 0.125, bend: +0.18 },
+      { ox: +0.110, oy: +0.108, ang: +0.46, len: 0.140, bend: +0.22 },
+      { ox: +0.104, oy: +0.118, ang: +0.64, len: 0.115, bend: +0.24 },
+      { ox: +0.112, oy: +0.092, ang: +0.10, len: 0.100, bend: +0.14 },
+      { ox: +0.132, oy: -0.022, ang: -0.22, len: 0.066, bend: -0.12 },
+      { ox: +0.136, oy: -0.036, ang: -0.40, len: 0.056, bend: -0.15 }
+    ];
+
+    for (let i = 0; i < whiskers.length; i++) {
+      const w = whiskers[i];
+      const base = pose.headPt(w.ox, w.oy);
+      const a = w.ang + cat.headPitch + wTwitch * (i % 2 === 0 ? 1 : -0.7);
+      const lenPx = w.len * R;
+      const tipX = base[0] + Math.cos(a) * lenPx;
+      const tipY = base[1] + Math.sin(a) * lenPx;
+      const midX = base[0] + Math.cos(a - w.bend * 0.5) * lenPx * 0.52;
+      const midY = base[1] + Math.sin(a - w.bend * 0.5) * lenPx * 0.52;
+
+      const [lr, lg, lb, lum] = sampleGlassLight(midX, midY);
+      if (lum < 0.18) continue;
+
+      const wg = c.createLinearGradient(base[0], base[1], tipX, tipY);
+      wg.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
+      wg.addColorStop(0.28, `rgba(${Math.min(255, lr + 36)}, ${Math.min(255, lg + 32)}, ${Math.min(255, lb + 24)}, ${Math.min(0.36, lum * 0.38)})`);
+      wg.addColorStop(0.78, `rgba(${Math.min(255, lr + 24)}, ${Math.min(255, lg + 20)}, ${Math.min(255, lb + 16)}, ${Math.min(0.22, lum * 0.24)})`);
+      wg.addColorStop(1.0, 'rgba(255, 250, 236, 0)');
+
+      c.strokeStyle = wg;
+      c.lineWidth = Math.max(0.5, R * 0.0012);
+      c.beginPath();
+      c.moveTo(base[0], base[1]);
+      c.quadraticCurveTo(midX, midY, tipX, tipY);
+      c.stroke();
+    }
+    c.restore();
+
+    // -----------------------------------------------------------------------
+    // PASS 6: ARTICULATED FRONT PAW (Playful batting & rhythmic face/ear grooming!)
+    // -----------------------------------------------------------------------
+    drawFrontPaw(c, cx, cy, R);
+  }
+
+  // =========================================================================
+  // 9. HEAVY STRUCTURAL INNER HOOP & ANTIQUE DARK-BRONZE CIRCULAR FRAME
+  // =========================================================================
+  function drawStructuralRingsAndFrame(c, cx, cy, R) {
+    // 1) Bold jet-black inner structural hoop (r = 0.382..0.409)
+    const innerMidR = R * 0.394;
+    const innerThick = R * 0.0265;
+    c.save();
+    c.strokeStyle = '#040303';
+    c.lineWidth = innerThick;
+    c.beginPath();
+    c.arc(cx, cy, innerMidR, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = 'rgba(56, 38, 24, 0.30)';
+    c.lineWidth = innerThick * 0.18;
+    c.beginPath();
+    c.arc(cx, cy, innerMidR, 0, Math.PI * 2);
+    c.stroke();
+
+    // Subtle dark optical rim falloff right inside the outer circular iron bezel
+    const rimVig = c.createRadialGradient(cx, cy, R * 0.89, cx, cy, R * 0.972);
+    rimVig.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
+    rimVig.addColorStop(0.74, 'rgba(8, 5, 3, 0.20)');
+    rimVig.addColorStop(1.0, 'rgba(0, 0, 0, 0.76)');
+    c.fillStyle = rimVig;
+    c.beginPath();
+    c.arc(cx, cy, R * 0.974, 0, Math.PI * 2);
+    c.fill();
+
+    // 2) Heavy Outer Circular Frame (recessed black iron + slim dark mahogany-bronze bevel!)
+    c.strokeStyle = '#040303';
+    c.lineWidth = R * 0.023;
+    c.beginPath();
+    c.arc(cx, cy, R * 0.977, 0, Math.PI * 2);
+    c.stroke();
+
+    const frameGrad = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+    frameGrad.addColorStop(0.0, 'rgba(64, 34, 18, 0.78)');
+    frameGrad.addColorStop(0.35, 'rgba(82, 46, 26, 0.88)');
+    frameGrad.addColorStop(0.68, 'rgba(52, 28, 15, 0.76)');
+    frameGrad.addColorStop(1.0, 'rgba(28, 15, 8, 0.58)');
+    c.strokeStyle = frameGrad;
+    c.lineWidth = R * 0.0085;
+    c.beginPath();
+    c.arc(cx, cy, R * 0.992, 0, Math.PI * 2);
+    c.stroke();
+
+    c.strokeStyle = '#000000';
+    c.lineWidth = R * 0.018;
+    c.beginPath();
+    c.arc(cx, cy, R * 1.005, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
+
+  // =========================================================================
+  // 10. ATMOSPHERIC MOTES, ILLUMINATED MOTIF FLARES, RIPPLES & LURE ORB
+  // =========================================================================
+  function updateAndDrawMotes(c, cx, cy, R, dt, t, frontPass) {
+    const defaultCol = MOODS[state.moodIdx].moteColor;
+    c.save();
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i];
+      if (!frontPass) {
+        const driftX = Math.sin(t * 0.45 + m.phase) * 0.012;
+        const driftY = Math.cos(t * 0.32 + m.phase * 1.3) * 0.008;
+        m.nx += (m.vx + driftX) * dt;
+        m.ny += (m.vy + driftY) * dt;
+
+        if (m.spark) {
+          m.life += dt;
+          m.vx *= Math.pow(0.42, dt);
+          m.vy *= Math.pow(0.68, dt);
+          if (m.life >= m.maxLife) {
+            if (activeSpark === m) activeSpark = null;
+            motes.splice(i, 1);
+            continue;
+          }
+        } else {
+          const dist = Math.hypot(m.nx, m.ny);
+          if (dist > 0.98) {
+            const ang = Math.atan2(m.ny, m.nx) + Math.PI + (Math.random() - 0.5) * 0.6;
+            m.nx = Math.cos(ang) * 0.92;
+            m.ny = Math.sin(ang) * 0.92;
+          }
+        }
+      }
+
+      if (m.front !== frontPass) continue;
+
+      const sx = cx + m.nx * R;
+      const sy = cy + m.ny * R;
+      const dist = Math.hypot(m.nx, m.ny);
+      if (dist > 0.97 && !m.spark) continue;
+
+      const edgeFade = m.spark
+        ? Math.sin(Math.min(1, m.life / m.maxLife) * Math.PI)
+        : Math.max(0, 1 - Math.max(0, (dist - 0.72) / 0.25));
+      const twinkle = 0.55 + 0.45 * Math.sin(t * (m.spark ? 4.2 : 1.4) + m.phase);
+      const alpha = m.alpha * edgeFade * twinkle * (m.spark ? 0.94 : 0.44);
+      if (alpha <= 0.01) continue;
+
+      const [mr, mg, mb] = m.color || defaultCol;
+      const rad = m.size * (R / 360) * (m.spark ? 2.4 : 1.55);
+      const g = c.createRadialGradient(sx, sy, 0, sx, sy, rad * 2.3);
+      g.addColorStop(0.0, `rgba(255, 254, 248, ${alpha})`);
+      g.addColorStop(0.35, `rgba(${mr}, ${mg}, ${mb}, ${alpha * 0.68})`);
+      g.addColorStop(1.0, `rgba(${mr}, ${mg}, ${mb}, 0)`);
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(sx, sy, rad * 2.3, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  function drawGlassInteractions(c, cx, cy, R, dt, t) {
+    // 1) Illuminated rotating stained-glass motif flares (when cursor brushes daisies/rosettes/emeralds!)
+    if (motifFlares.length > 0) {
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, R * 0.968, 0, Math.PI * 2);
+      c.clip();
+      c.globalCompositeOperation = 'screen';
+      for (let i = motifFlares.length - 1; i >= 0; i--) {
+        const f = motifFlares[i];
+        f.life += dt;
+        if (f.life >= f.dur) { motifFlares.splice(i, 1); continue; }
+        const u = f.life / f.dur;
+        const env = Math.sin(Math.min(1, u * 4) * Math.PI * 0.5) * Math.pow(1 - u, 1.5);
+        const [mx, my] = motifWorldPos(f.motif);
+        const sx = cx + mx * R, sy = cy + my * R;
+        const rad = f.motif.rad * R * (1.55 + u * 0.6);
+        const [r, g, b] = f.motif.col;
+        const gr = c.createRadialGradient(sx, sy, 0, sx, sy, rad);
+        gr.addColorStop(0.0, `rgba(255, 253, 244, ${(0.72 * env * f.strength).toFixed(3)})`);
+        gr.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${(0.45 * env * f.strength).toFixed(3)})`);
+        gr.addColorStop(1.0, 'rgba(0,0,0,0)');
+        c.fillStyle = gr;
+        c.beginPath();
+        c.arc(sx, sy, rad, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 2) Expanding stained-glass harmonic shockwave ripples (on clicks, strums & paw swats!)
+    if (ripples.length > 0) {
+      c.save();
+      c.beginPath();
+      c.arc(cx, cy, R * 0.968, 0, Math.PI * 2);
+      c.clip();
+      c.globalCompositeOperation = 'screen';
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const rp = ripples[i];
+        rp.life += dt;
+        if (rp.life >= rp.dur) { ripples.splice(i, 1); continue; }
+        const u = rp.life / rp.dur;
+        const ease = 1 - Math.pow(1 - u, 2.6);
+        const rad = (0.02 + rp.maxR * ease) * R;
+        const a = Math.pow(1 - u, 1.8) * 0.55;
+        const [r, g, b] = rp.col;
+        c.strokeStyle = `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+        c.lineWidth = Math.max(1.2, (1 - u) * R * 0.014);
+        c.beginPath();
+        c.arc(cx + rp.nx * R, cy + rp.ny * R, rad, 0, Math.PI * 2);
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
+
+  function drawForegroundInteractions(c, cx, cy, R, t) {
+    const ptr = state.ptr;
+    // 1) Radiant held Firefly Lure Orb (shines brightly in foreground when click-holding on glass!)
+    if (ptr.down && ptr.mode === 'lure') {
+      const lx = cx + ptr.nx * R, ly = cy + ptr.ny * R;
+      const [mr, mg, mb] = MOODS[state.moodIdx].moteColor;
+      const pulse = 1 + 0.16 * Math.sin(t * 9.5);
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      const orbR = R * 0.085 * pulse;
+      const og = c.createRadialGradient(lx, ly, 0, lx, ly, orbR);
+      og.addColorStop(0.0, 'rgba(255, 255, 250, 0.98)');
+      og.addColorStop(0.26, `rgba(${mr}, ${mg}, ${mb}, 0.78)`);
+      og.addColorStop(0.62, `rgba(${mr}, ${mg}, ${mb}, 0.25)`);
+      og.addColorStop(1.0, 'rgba(0,0,0,0)');
+      c.fillStyle = og;
+      c.beginPath();
+      c.arc(lx, ly, orbR, 0, Math.PI * 2);
+      c.fill();
+
+      for (let k = 0; k < 3; k++) {
+        const oa = t * 4.4 + k * (Math.PI * 2 / 3);
+        const ox = lx + Math.cos(oa) * R * 0.038;
+        const oy = ly + Math.sin(oa) * R * 0.028;
+        c.fillStyle = `rgba(255, 252, 236, ${0.80 + 0.2 * Math.sin(t * 10 + k)})`;
+        c.beginPath();
+        c.arc(ox, oy, Math.max(1.8, R * 0.006), 0, Math.PI * 2);
+        c.fill();
+      }
+      c.restore();
+    }
+
+    // 2) Soft warm golden affection shimmer while click-holding / rubbing the cat!
+    if (ptr.down && ptr.mode === 'pet') {
+      const px = cx + ptr.nx * R, py = cy + ptr.ny * R;
+      c.save();
+      c.globalCompositeOperation = 'screen';
+      const pg = c.createRadialGradient(px, py, 0, px, py, R * 0.095);
+      pg.addColorStop(0.0, 'rgba(255, 224, 156, 0.30)');
+      pg.addColorStop(0.50, 'rgba(255, 194, 112, 0.12)');
+      pg.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
+      c.fillStyle = pg;
+      c.beginPath();
+      c.arc(px, py, R * 0.095, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // =========================================================================
+  // 11. MAIN COMPOSITING & ANIMATION LOOP (60 FPS, ZERO ctx.filter STALLS!)
+  // =========================================================================
+  function renderGlassToContext(targetCtx, cx, cy, R, t, mood, includeAtmosphere) {
+    targetCtx.save();
+    targetCtx.beginPath();
+    targetCtx.arc(cx, cy, R * 0.970, 0, Math.PI * 2);
+    targetCtx.clip();
+
+    const outerDrawSize = (R / 0.485);
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.rotate(state.outerAngle);
+    targetCtx.drawImage(outerWheelCanvas, -outerDrawSize / 2, -outerDrawSize / 2, outerDrawSize, outerDrawSize);
+    targetCtx.restore();
+
+    const innerDrawSize = (R * 0.42 / 0.485);
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.rotate(state.innerAngle);
+    targetCtx.drawImage(innerRingCanvas, -innerDrawSize / 2, -innerDrawSize / 2, innerDrawSize, innerDrawSize);
+    targetCtx.restore();
+
+    const coreDrawSize = (R * 0.13 / 0.485);
+    targetCtx.save();
+    targetCtx.translate(cx, cy);
+    targetCtx.rotate(state.coreAngle);
+    targetCtx.drawImage(coreStarCanvas, -coreDrawSize / 2, -coreDrawSize / 2, coreDrawSize, coreDrawSize);
+    targetCtx.restore();
+
+    if (mood.gradeMultiply) {
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'multiply';
+      targetCtx.fillStyle = mood.gradeMultiply;
+      targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      targetCtx.restore();
+    }
+    if (mood.gradeScreen) {
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'screen';
+      targetCtx.fillStyle = mood.gradeScreen;
+      targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      targetCtx.restore();
+    }
+
+    if (includeAtmosphere) {
+      const driftX1 = (t * 0.022) % 1;
+      const driftY1 = (t * 0.011) % 1;
+      const driftX2 = (1 - ((t * 0.015) % 1)) % 1;
+
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'multiply';
+      targetCtx.globalAlpha = 0.26;
+      const tile = R * 2.1;
+      const ox = cx - R - driftX1 * tile;
+      const oy = cy - R - driftY1 * tile;
+      for (let tx = 0; tx <= 1; tx++) {
+        for (let ty = 0; ty <= 1; ty++) {
+          targetCtx.drawImage(cloudCanvas, ox + tx * tile, oy + ty * tile, tile, tile);
+        }
+      }
+      targetCtx.restore();
+
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'screen';
+
+      const corePulse = 1.0 + 0.07 * Math.sin(t * 0.65) + 0.04 * Math.sin(t * 1.18 + 0.7) + state.flash * 0.14;
+      const coreG = targetCtx.createRadialGradient(cx, cy, R * 0.02, cx, cy, R * 0.54 * corePulse);
+      coreG.addColorStop(0.0, mood.coreGlow);
+      coreG.addColorStop(0.46, mood.sunTint);
+      coreG.addColorStop(1.0, 'rgba(255, 244, 212, 0)');
+      targetCtx.fillStyle = coreG;
+      targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      const beamX = cx + Math.sin(t * 0.24) * R * 0.42;
+      const beamY = cy + Math.cos(t * 0.19) * R * 0.34;
+      const beamG = targetCtx.createRadialGradient(beamX, beamY, R * 0.05, beamX, beamY, R * 0.78);
+      beamG.addColorStop(0.0, mood.sunTint);
+      beamG.addColorStop(0.6, 'rgba(255, 236, 196, 0.05)');
+      beamG.addColorStop(1.0, 'rgba(255, 228, 178, 0)');
+      targetCtx.fillStyle = beamG;
+      targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      const waveR = ((t * 0.11) % 1.15) * R;
+      if (waveR > R * 0.10 && waveR < R * 0.96) {
+        const wFade = Math.sin((waveR / (R * 0.96)) * Math.PI) * 0.12;
+        const wG = targetCtx.createRadialGradient(cx, cy, Math.max(0, waveR - R * 0.12), cx, cy, waveR + R * 0.12);
+        wG.addColorStop(0.0, 'rgba(255, 240, 198, 0)');
+        wG.addColorStop(0.5, `rgba(255, 240, 198, ${wFade})`);
+        wG.addColorStop(1.0, 'rgba(255, 240, 198, 0)');
+        targetCtx.fillStyle = wG;
+        targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      }
+
+      const glintX = state.ptr.active && (t - state.ptr.lastMoveT) < 4.5
+        ? state.ptr.x
+        : cx + Math.cos(t * 0.31 + driftX2 * 6) * R * 0.48;
+      const glintY = state.ptr.active && (t - state.ptr.lastMoveT) < 4.5
+        ? state.ptr.y
+        : cy + Math.sin(t * 0.27) * R * 0.45;
+      const glG = targetCtx.createRadialGradient(glintX, glintY, 0, glintX, glintY, R * 0.34);
+      glG.addColorStop(0.0, 'rgba(255, 250, 232, 0.18)');
+      glG.addColorStop(0.5, 'rgba(255, 240, 204, 0.05)');
+      glG.addColorStop(1.0, 'rgba(255, 232, 184, 0)');
+      targetCtx.fillStyle = glG;
+      targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+      // Cathedral strum flash radiance
+      if (state.flash > 0.01) {
+        targetCtx.fillStyle = `rgba(255, 246, 224, ${(state.flash * 0.24).toFixed(3)})`;
+        targetCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      }
+
+      targetCtx.restore();
+    }
+
+    targetCtx.restore();
+  }
+
+  function renderFrame(dt) {
+    const { W, H, cx, cy, R, t } = state;
+    const mood = MOODS[state.moodIdx];
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    // 1) Stained glass disc + live sky & sunbeams
+    renderGlassToContext(ctx, cx, cy, R, t, mood, true);
+
+    // 2) Heavy stationary inner iron ring & antique dark-bronze outer architectural frame
+    drawStructuralRingsAndFrame(ctx, cx, cy, R);
+
+    // 3) Live 96x96 light buffer for TRUE real-time fur rim backlighting + fast bilinear optical bloom!
+    lightCtx.fillStyle = '#000000';
+    lightCtx.fillRect(0, 0, LIGHT_RES, LIGHT_RES);
+    renderGlassToContext(lightCtx, LIGHT_RES / 2, LIGHT_RES / 2, LIGHT_RES * 0.5, t, mood, true);
+    drawStructuralRingsAndFrame(lightCtx, LIGHT_RES / 2, LIGHT_RES / 2, LIGHT_RES * 0.5);
+    lightPixels = lightCtx.getImageData(0, 0, LIGHT_RES, LIGHT_RES).data;
+
+    // 4) Fast double-downscale bilinear optical halation bloom
+    bloomSmallCtx.clearRect(0, 0, BLOOM_SMALL, BLOOM_SMALL);
+    bloomSmallCtx.drawImage(lightCanvas, 0, 0, BLOOM_SMALL, BLOOM_SMALL);
+    bloomCtx.clearRect(0, 0, BLOOM_RES, BLOOM_RES);
+    bloomCtx.drawImage(bloomSmallCanvas, 0, 0, BLOOM_RES, BLOOM_RES);
+
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = mood.bloomAlpha + state.flash * 0.18;
+    ctx.drawImage(bloomCanvas, cx - R * 1.04, cy - R * 1.04, R * 2.08, R * 2.08);
+    ctx.restore();
+
+    // 5) Illuminated stained-glass motif flares & ripples behind the cat
+    drawGlassInteractions(ctx, cx, cy, R, dt, t);
+
+    // 6) Back-layer sunlit drifting dust motes (behind cat)
+    updateAndDrawMotes(ctx, cx, cy, R, dt, t, false);
+
+    // 7) THE LIVING BLACK CAT (full multi-behavior rig + seamless void merge!)
+    drawLivingCat(ctx, cx, cy, R, t);
+
+    // 8) Foreground Firefly Lure Orb, petting shimmer & interactive glass sparks
+    drawForegroundInteractions(ctx, cx, cy, R, t);
+    updateAndDrawMotes(ctx, cx, cy, R, dt, t, true);
+  }
+
+  // =========================================================================
+  // 12. TACTILE POINTER, SOUND ACTIVATION, STUDIO CONTROLS & ANIMATION LOOP
+  // =========================================================================
+  function handleResize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    state.W = vw;
+    state.H = vh;
+    state.cx = vw * 0.5;
+    state.cy = vh * 0.5;
+    state.R = Math.min(vw, vh) * 0.466;
+  }
+
+  window.addEventListener('resize', handleResize);
+  handleResize();
+
+  const $ = (id) => document.getElementById(id);
+  const hintEl = $('hint');
+  const toastEl = $('toast');
+  const drawer = $('drawer');
+  const hudEl = $('hud');
+  const btnSound = $('btnSound');
+  const btnPlay = $('btnPlay');
+  const btnReset = $('btnReset');
+  const btnStudio = $('btnStudio');
+  const lblState = $('lblState');
+  const lblSpeed = $('lblSpeed');
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500);
+  }
+
+  setTimeout(() => hintEl.classList.add('fade'), 9500);
+
+  let firstGesture = true;
+  function unlockAudio() {
+    if (!firstGesture) return;
+    firstGesture = false;
+    SND.init();
+    SND.setOn(true);
+    syncUI();
+  }
+
+  // Hit-test normalized coordinates against the cat's interactive body zones
+  function hitTestCatZone(nx, ny) {
+    // Head & Chin & Ear zones (accounts subtly for head lift)
+    const hy = ny - cat.headLiftY;
+    const hx = nx - cat.headLiftX;
+    if (Math.hypot(hx - 0.08, hy - 0.12) < 0.11) return 'chin';
+    if (Math.hypot(hx - 0.09, hy + 0.14) < 0.11) return 'ear';
+    if (Math.hypot(hx - 0.04, hy + 0.02) < 0.17) return 'head';
+    // Plush arched back & shoulders
+    if (nx < -0.10 && nx > -0.78 && ny > -0.16 && ny < 0.88) {
+      // Rough diagonal body wedge matching cat silhouette
+      const leftBound = -0.12 - (ny + 0.22) * 0.85;
+      const rightBound = -0.06;
+      if (nx > leftBound && nx < rightBound) return 'back';
+    }
+    // Active lower tail zone
+    if (cat.tailReveal > 0.25 && Math.hypot(nx - 0.18, ny - 0.86) < 0.18) return 'tail';
+    return null;
+  }
+
+  // ---- POINTER INTERACTION (Hover chimes, Fast Swipe scatter, Drag-Spin, Hold-Lure, Hold-Pet, Double-Click Strum/Meow!) ----
+  canvas.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+
+    const ptr = state.ptr;
+    const nx = (e.clientX - state.cx) / state.R;
+    const ny = (e.clientY - state.cy) / state.R;
+    ptr.down = true;
+    ptr.active = true;
+    ptr.x = ptr.px = e.clientX;
+    ptr.y = ptr.py = e.clientY;
+    ptr.nx = nx; ptr.ny = ny;
+    ptr.downTime = performance.now();
+    ptr.holdDur = 0;
+    ptr.moved = 0;
+    ptr.vx = 0; ptr.vy = 0; ptr.speed = 0;
+    ptr.lastMoveT = state.t;
+
+    const zone = hitTestCatZone(nx, ny);
+    if (zone && zone !== 'tail') {
+      ptr.mode = 'pet';
+      ptr.petZone = zone;
+      canvas.style.cursor = 'grabbing';
+      SND.trill(0.08);
+      if (zone === 'ear') cat.nearEarVel -= 2.4;
+    } else if (zone === 'tail') {
+      ptr.mode = 'hover';
+      cat.tailTipFlickVel += 5.2;
+      SND.rustle(0.04, 0.2);
+    } else {
+      // On the stained glass: holding still activates the radiant Firefly Lure; dragging spins the rose wheel!
+      ptr.mode = 'lure';
+      ptr.prevSpinAng = Math.atan2(ny, nx);
+      canvas.style.cursor = 'grabbing';
+      if (Math.hypot(nx, ny) < 0.96) {
+        interactWithGlassMotifs(nx, ny, 400, false);
+      }
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const ptr = state.ptr;
+    const now = performance.now();
+    const dx = e.clientX - ptr.x;
+    const dy = e.clientY - ptr.y;
+    const dtMs = Math.max(4, now - (ptr._lastMs || now - 16));
+    ptr._lastMs = now;
+    const ivx = (dx / dtMs) * 1000;
+    const ivy = (dy / dtMs) * 1000;
+    ptr.vx = lerp(ptr.vx, ivx, 0.45);
+    ptr.vy = lerp(ptr.vy, ivy, 0.45);
+    ptr.speed = Math.hypot(ptr.vx, ptr.vy);
+
+    ptr.x = e.clientX; ptr.y = e.clientY;
+    const nx = (e.clientX - state.cx) / state.R;
+    const ny = (e.clientY - state.cy) / state.R;
+    ptr.nx = nx; ptr.ny = ny;
+    ptr.active = true;
+    ptr.lastMoveT = state.t;
+
+    const zone = hitTestCatZone(nx, ny);
+    ptr.hoverZone = zone;
+
+    if (ptr.down) {
+      ptr.moved += Math.hypot(dx, dy);
+      if (ptr.mode === 'pet') {
+        if (zone && zone !== 'tail') ptr.petZone = zone;
+        // Rubbing smoothly sparks warm petting bliss!
+        if (ptr.speed > 140 && Math.random() < 0.14) SND.rustle(0.022, -0.15);
+      } else if (ptr.mode === 'lure' || ptr.mode === 'spin') {
+        const rad = Math.hypot(nx, ny);
+        // If user drags briskly tangentially across the outer/inner glass, spin the rose disc directly with inertia!
+        if (ptr.moved > 26 && rad > 0.14 && rad < 0.98 && ptr.speed > 260) {
+          const ang = Math.atan2(ny, nx);
+          let dA = ang - ptr.prevSpinAng;
+          if (dA > Math.PI) dA -= Math.PI * 2;
+          if (dA < -Math.PI) dA += Math.PI * 2;
+          ptr.prevSpinAng = ang;
+          if (Math.abs(dA) < 0.6) {
+            state.resetting = false;
+            if (rad > 0.40) {
+              state.outerAngle += dA * 0.72;
+              state.outerSpinVel = clamp(lerp(state.outerSpinVel, dA / (dtMs / 1000) * 0.55, 0.4), -3.2, 3.2);
+              state.innerSpinVel = clamp(lerp(state.innerSpinVel, -dA / (dtMs / 1000) * 0.32, 0.25), -2.5, 2.5);
+            } else {
+              state.innerAngle += dA * 0.85;
+              state.innerSpinVel = clamp(lerp(state.innerSpinVel, dA / (dtMs / 1000) * 0.65, 0.4), -3.6, 3.6);
+            }
+          }
+          interactWithGlassMotifs(nx, ny, ptr.speed, true);
+        } else {
+          ptr.prevSpinAng = Math.atan2(ny, nx);
+          interactWithGlassMotifs(nx, ny, ptr.speed, ptr.speed > 750);
+        }
+      }
+    } else {
+      // Hovering cursor: update subtle cursor hint + chime gently across glass motifs + scatter on fast swipes!
+      canvas.style.cursor = zone ? 'grab' : (Math.hypot(nx, ny) < 0.96 ? 'pointer' : 'default');
+      if (!zone && Math.hypot(nx, ny) < 0.96 && ptr.speed > 45) {
+        interactWithGlassMotifs(nx, ny, ptr.speed, ptr.speed > 850);
+      }
+    }
+  });
+
+  function finishPointer(e) {
+    const ptr = state.ptr;
+    const now = performance.now();
+    const wasTap = ptr.down && (now - ptr.downTime) < 280 && ptr.moved < 12;
+    const nx = (e.clientX - state.cx) / state.R;
+    const ny = (e.clientY - state.cy) / state.R;
+
+    ptr.down = false;
+    ptr.mode = 'hover';
+    ptr.petZone = null;
+    canvas.style.cursor = 'default';
+
+    if (wasTap) {
+      const isDbl = (now - ptr.lastTapT) < 340 && Math.hypot(e.clientX - ptr.lastTapX, e.clientY - ptr.lastTapY) < 55;
+      ptr.lastTapT = now;
+      ptr.lastTapX = e.clientX;
+      ptr.lastTapY = e.clientY;
+
+      const zone = hitTestCatZone(nx, ny);
+      if (zone) {
+        if (isDbl) {
+          // Double-tap cat -> loving meow & 3/4 turn toward you!
+          cat.setActivity('greet');
+          showToast('Meow · The cat looks toward you');
+        } else {
+          cat.triggerSlowBlink();
+        }
+      } else if (Math.hypot(nx, ny) < 0.97) {
+        if (isDbl) {
+          // Double-click glass -> Cathedral Strum + grand golden shockwave + sparkle shower!
+          SND.strum();
+          state.flash = 1.0;
+          spawnRipple(0, 0, 1.05, MOODS[state.moodIdx].moteColor, 1.45);
+          spawnRipple(nx, ny, 0.55, [255, 232, 168], 1.0);
+          spawnSparkBurst(nx, ny, 16, null, 0.28, true);
+          state.outerSpinVel = clamp(state.outerSpinVel + 0.45, -2.5, 2.5);
+          state.innerSpinVel = clamp(state.innerSpinVel - 0.65, -3.0, 3.0);
+          cat.pupilTarget = 0.66;
+          cat.noticePoint(nx, ny, 1.1);
+          showToast('Cathedral Strum');
+        } else {
+          spawnClickMote(nx, ny);
+        }
+      }
+    }
+  }
+
+  canvas.addEventListener('pointerup', finishPointer);
+  canvas.addEventListener('pointercancel', finishPointer);
+  canvas.addEventListener('pointerleave', () => {
+    state.ptr.active = false;
+    state.ptr.down = false;
+    state.ptr.hoverZone = null;
+  });
+
+  // Scroll wheel smoothly adjusts Master Disc Rotation Speed with musical tick chimes!
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    unlockAudio();
+    state.resetting = false;
+    const delta = -Math.sign(e.deltaY) * 0.15;
+    state.masterSpeed = clamp(Math.round((state.masterSpeed + delta) * 20) / 20, -3.0, 4.0);
+    SND.tick(state.masterSpeed);
+    syncUI();
+    showToast(`Disc Speed · ${state.masterSpeed.toFixed(2)}×`);
+  }, { passive: false });
+
+  // ---- STUDIO DRAWER & HUD WIRING ----
+  const rngMaster = $('rngMaster');
+  const rngOuter  = $('rngOuter');
+  const rngInner  = $('rngInner');
+  const rngCore   = $('rngCore');
+  const rngVol    = $('rngVol');
+
+  function syncUI() {
+    btnSound.classList.toggle('on', SND.on);
+    btnSound.textContent = SND.on ? '♪ Sound On' : '♪ Sound';
+    btnPlay.textContent = state.paused ? 'Play' : 'Pause';
+    btnPlay.classList.toggle('on', state.paused);
+    btnStudio.classList.toggle('on', drawer.classList.contains('open'));
+    hudEl.classList.toggle('awake', drawer.classList.contains('open'));
+
+    rngMaster.value = state.masterSpeed;
+    rngOuter.value  = state.outerRatio;
+    rngInner.value  = state.innerRatio;
+    rngCore.value   = state.coreRatio;
+    rngVol.value    = Math.round(SND.volume * 100);
+
+    $('valMaster').textContent = `${state.masterSpeed.toFixed(2)}×`;
+    $('valOuter').textContent  = `${state.outerRatio >= 0 ? '+' : ''}${state.outerRatio.toFixed(2)}`;
+    $('valInner').textContent  = `${state.innerRatio >= 0 ? '+' : ''}${state.innerRatio.toFixed(2)}`;
+    $('valCore').textContent   = `${state.coreRatio >= 0 ? '+' : ''}${state.coreRatio.toFixed(2)}`;
+    $('valVol').textContent    = `${Math.round(SND.volume * 100)}%`;
+    lblSpeed.textContent       = `${state.masterSpeed.toFixed(1)}×`;
+
+    document.querySelectorAll('#actChips button').forEach((b) => {
+      b.classList.toggle('on', b.dataset.act === cat.activityMode);
+    });
+    document.querySelectorAll('#moodChips button').forEach((b) => {
+      b.classList.toggle('on', Number(b.dataset.mood) === state.moodIdx);
+    });
+  }
+
+  function toggleSound() {
+    if (firstGesture) { unlockAudio(); showToast('Cathedral Soundscape On'); return; }
+    SND.init();
+    SND.setOn(!SND.on);
+    syncUI();
+    showToast(SND.on ? 'Soundscape On' : 'Soundscape Muted');
+  }
+
+  function togglePlay() {
+    state.paused = !state.paused;
+    syncUI();
+  }
+
+  function toggleDrawer() {
+    drawer.classList.toggle('open');
+    syncUI();
+  }
+
+  function triggerPhotoPoseReset() {
+    state.resetting = true;
+    state.outerSpinVel = 0; state.innerSpinVel = 0; state.coreSpinVel = 0;
+    cat.resetToPhotoPose();
+    showToast('Aligning to Photo Pose');
+  }
+
+  btnSound.addEventListener('click', toggleSound);
+  btnPlay.addEventListener('click', togglePlay);
+  btnReset.addEventListener('click', triggerPhotoPoseReset);
+  btnStudio.addEventListener('click', () => { unlockAudio(); toggleDrawer(); });
+  $('btnCloseDrawer').addEventListener('click', toggleDrawer);
+
+  // Stop canvas pointer propagation through UI panels
+  for (const el of [drawer, hudEl]) {
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('wheel', (e) => e.stopPropagation());
+  }
+
+  // Activity chips
+  document.querySelectorAll('#actChips button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      cat.setActivity(btn.dataset.act);
+      syncUI();
+      showToast(`Cat · ${btn.textContent}`);
+    });
+  });
+
+  // Rotation sliders
+  rngMaster.addEventListener('input', () => { state.resetting = false; state.masterSpeed = parseFloat(rngMaster.value); syncUI(); });
+  rngOuter.addEventListener('input',  () => { state.resetting = false; state.outerRatio  = parseFloat(rngOuter.value);  syncUI(); });
+  rngInner.addEventListener('input',  () => { state.resetting = false; state.innerRatio  = parseFloat(rngInner.value);  syncUI(); });
+  rngCore.addEventListener('input',   () => { state.resetting = false; state.coreRatio   = parseFloat(rngCore.value);   syncUI(); });
+  rngVol.addEventListener('input',    () => { unlockAudio(); SND.setVolume(parseFloat(rngVol.value) / 100); syncUI(); });
+
+  // Rotation presets
+  const ROT_PRESETS = {
+    still:    { master: 0.0,  outer: 1.0,  inner: -1.0, core: 1.0,  label: 'Still Glass' },
+    drift:    { master: 1.0,  outer: 1.0,  inner: -1.0, core: 1.0,  label: 'Living Drift' },
+    hypnotic: { master: 2.6,  outer: 1.2,  inner: -1.6, core: 2.0,  label: 'Hypnotic Spin' },
+    reverse:  { master: -1.6, outer: 1.0,  inner: -1.3, core: 1.4,  label: 'Reverse Flow' },
+    unison:   { master: 1.4,  outer: 1.0,  inner: 1.0,  core: 1.0,  label: 'Unison Turn' }
+  };
+  document.querySelectorAll('#rotPresets button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      const id = btn.dataset.rot;
+      if (id === 'photo') { triggerPhotoPoseReset(); return; }
+      const pr = ROT_PRESETS[id];
+      if (!pr) return;
+      state.resetting = false;
+      state.masterSpeed = pr.master;
+      state.outerRatio  = pr.outer;
+      state.innerRatio  = pr.inner;
+      state.coreRatio   = pr.core;
+      document.querySelectorAll('#rotPresets button').forEach(b => b.classList.toggle('on', b === btn));
+      SND.tick(pr.master);
+      syncUI();
+      showToast(`Disc · ${pr.label}`);
+    });
+  });
+
+  // Mood chips
+  document.querySelectorAll('#moodChips button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      unlockAudio();
+      state.moodIdx = Number(btn.dataset.mood);
+      SND.nextChord = SND.ctx ? SND.ctx.currentTime + 0.05 : 0;
+      syncUI();
+      showToast(`Light · ${MOODS[state.moodIdx].name}`);
+    });
+  });
+
+  // Keyboard shortcuts
+  const ACT_KEYS = ['auto', 'curious', 'playful', 'affectionate', 'grooming', 'yawn', 'vigil'];
+  window.addEventListener('keydown', (e) => {
+    if (e.target && e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+    else if (e.key === 's' || e.key === 'S') toggleSound();
+    else if (e.key === 'c' || e.key === 'C') toggleDrawer();
+    else if (e.key === 'l' || e.key === 'L') {
+      state.moodIdx = (state.moodIdx + 1) % MOODS.length;
+      syncUI();
+      showToast(`Light · ${MOODS[state.moodIdx].name}`);
+    } else if (e.key === 'r' || e.key === 'R') {
+      triggerPhotoPoseReset();
+    } else if (e.key >= '1' && e.key <= '7') {
+      unlockAudio();
+      const act = ACT_KEYS[Number(e.key) - 1];
+      cat.setActivity(act);
+      syncUI();
+      showToast(`Cat · ${act}`);
+    }
+  });
+
+  // Inspection / automation API
+  window.__sceneAPI = {
+    state, cat, SND,
+    snapToPhotoPose() {
+      state.outerAngle = 0; state.innerAngle = 0; state.coreAngle = 0;
+      state.outerSpinVel = 0; state.innerSpinVel = 0; state.coreSpinVel = 0;
+      cat.activityMode = 'vigil';
+      cat.headPitch = 0; cat.headPitchTarget = 0; cat.headPitchVel = 0;
+      cat.headTurn = 0; cat.headTurnTarget = 0;
+      cat.backArch = 0; cat.backArchTarget = 0;
+      cat.jawOpen = 0; cat.jawOpenTarget = 0;
+      cat.pawReveal = 0; cat.pawRevealTarget = 0; cat.pawBatActive = false;
+      cat.yawnActive = false;
+      cat.nearEarAngle = 0; cat.nearEarTarget = 0; cat.nearEarVel = 0;
+      cat.farEarAngle = 0; cat.farEarTarget = 0; cat.farEarVel = 0;
+      cat.blinkAmt = 0; cat.blinkState = 'open';
+      cat.gazeX = 0; cat.gazeY = 0;
+      cat.tailReveal = 0; cat.tailRevealTarget = 0;
+      renderFrame(0);
+    },
+    setMood(idx) { state.moodIdx = idx % MOODS.length; syncUI(); },
+    setActivity(act) { cat.setActivity(act); syncUI(); },
+    openStudio(open) { drawer.classList.toggle('open', open); syncUI(); },
+    step(seconds) {
+      const steps = Math.max(1, Math.round(seconds * 30));
+      const dt = seconds / steps;
+      for (let i = 0; i < steps; i++) tick(dt);
+      renderFrame(0);
+    }
+  };
+
+  function shortestAngleDiff(a) {
+    const period = Math.PI / 4;
+    let m = ((a % period) + period) % period;
+    if (m > period * 0.5) m -= period;
+    return -m;
+  }
+
+  let statusSyncAccum = 0;
+  function tick(dt) {
+    state.t += dt;
+    state.flash *= Math.exp(-dt * 3.8);
+
+    // Decay tactile pointer velocity when mouse pauses
+    if (state.t - state.ptr.lastMoveT > 0.08) {
+      const k = Math.exp(-dt * 10);
+      state.ptr.vx *= k; state.ptr.vy *= k;
+      state.ptr.speed = Math.hypot(state.ptr.vx, state.ptr.vy);
+    }
+
+    if (state.resetting) {
+      const dOut = shortestAngleDiff(state.outerAngle);
+      const dIn  = shortestAngleDiff(state.innerAngle);
+      const dCor = shortestAngleDiff(state.coreAngle);
+      const ease = Math.min(1, dt * 4.5);
+      state.outerAngle += dOut * ease;
+      state.innerAngle += dIn * ease;
+      state.coreAngle  += dCor * ease;
+      if (Math.abs(dOut) < 0.002 && Math.abs(dIn) < 0.002 && Math.abs(cat.headPitch) < 0.005) {
+        state.outerAngle = 0; state.innerAngle = 0; state.coreAngle = 0;
+        state.resetting = false;
+      }
+    } else {
+      // Base controllable disc rotation + organic breathing modulation + damped tactile spin inertia!
+      const speedMod = 1.0 + 0.12 * Math.sin(state.t * 0.35);
+      const baseOuter = 0.026 * state.masterSpeed * state.outerRatio * speedMod;
+      const baseInner = 0.040 * state.masterSpeed * state.innerRatio * speedMod;
+      const baseCore  = 0.062 * state.masterSpeed * state.coreRatio  * speedMod;
+
+      state.outerAngle += (baseOuter + state.outerSpinVel) * dt;
+      state.innerAngle += (baseInner + state.innerSpinVel) * dt;
+      state.coreAngle  += (baseCore  + state.coreSpinVel)  * dt;
+
+      const damp = Math.exp(-dt * 1.85);
+      state.outerSpinVel *= damp;
+      state.innerSpinVel *= damp;
+      state.coreSpinVel  *= damp;
+    }
+
+    cat.update(dt, state.t);
+
+    const totalSpin = Math.abs(state.masterSpeed) * 0.25 + Math.abs(state.outerSpinVel) + Math.abs(state.innerSpinVel);
+    SND.update(dt, cat.breathAmt, totalSpin);
+
+    statusSyncAccum += dt;
+    if (statusSyncAccum > 0.25) {
+      statusSyncAccum = 0;
+      if (lblState.textContent !== cat.statusLabel) lblState.textContent = cat.statusLabel;
+    }
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const rawDt = (now - lastTime) / 1000;
+    lastTime = now;
+    const dt = Math.min(0.05, Math.max(0, rawDt));
+
+    if (!state.paused) {
+      tick(dt);
+    }
+    renderFrame(state.paused ? 0 : dt);
+    requestAnimationFrame(loop);
+  }
+
+  syncUI();
+  renderFrame(0);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

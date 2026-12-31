@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-04T07:47:33.491Z",
+  "generatedAt": "2026-12-31T10:49:17.684Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,7 +9,7 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 3,
+  "count": 4,
   "entries": [
     {
       "slug": "aurelia",
@@ -119,6 +119,40 @@
       "url": "entries/where-the-ocean-remembers/index.html",
       "viewerUrl": "viewer.html?slug=where-the-ocean-remembers",
       "sizeBytes": 60931611
+    },
+    {
+      "slug": "nocturne-in-stained-glass",
+      "title": "Nocturne in Stained Glass",
+      "summary": "An interactive stained-glass nocturne with a living cat, rotating rose windows, chimes, purring, and a cathedral soundscape.",
+      "model": {
+        "name": "Gemini 4 Neon",
+        "vendor": "Google"
+      },
+      "kind": "experience",
+      "tags": [
+        "cat",
+        "stained-glass",
+        "interactive",
+        "generative-art",
+        "music"
+      ],
+      "tech": [
+        "canvas",
+        "web-audio"
+      ],
+      "createdAt": "2026-11-21",
+      "featured": false,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "sourceFile": "index.html",
+      "path": "entries/nocturne-in-stained-glass/index.html",
+      "viewerPath": "viewer.html?slug=nocturne-in-stained-glass",
+      "url": "entries/nocturne-in-stained-glass/index.html",
+      "viewerUrl": "viewer.html?slug=nocturne-in-stained-glass",
+      "sizeBytes": 183240
     }
   ]
 }

@@ -1,0 +1,26 @@
+{
+  "title": "Nocturne in Stained Glass",
+  "slug": "nocturne-in-stained-glass",
+  "summary": "An interactive stained-glass nocturne with a living cat, rotating rose windows, chimes, purring, and a cathedral soundscape.",
+  "createdAt": "2026-11-21",
+  "model": {
+    "name": "Gemini 4 Neon",
+    "vendor": "Google"
+  },
+  "kind": "experience",
+  "tags": [
+    "cat",
+    "stained-glass",
+    "interactive",
+    "generative-art",
+    "music"
+  ],
+  "tech": [
+    "canvas",
+    "web-audio"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "index.html"
+}
