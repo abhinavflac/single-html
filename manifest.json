@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T11:12:44.184Z",
+  "generatedAt": "2026-12-31T11:15:00.203Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,7 +9,7 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 6,
+  "count": 7,
   "entries": [
     {
       "slug": "aurelia",
@@ -119,6 +119,42 @@
       "url": "entries/where-the-ocean-remembers/index.html",
       "viewerUrl": "viewer.html?slug=where-the-ocean-remembers",
       "sizeBytes": 60931611
+    },
+    {
+      "slug": "blue-hour",
+      "title": "Blue Hour — an explorable storybook castle",
+      "summary": "An explorable storybook castle at blue hour, with winding paths, discoverable places, and a cinematic three-dimensional world.",
+      "model": {
+        "name": "Astra 6.2"
+      },
+      "kind": "experience",
+      "tags": [
+        "castle",
+        "3d",
+        "exploration",
+        "storybook",
+        "interactive"
+      ],
+      "tech": [
+        "three.js",
+        "webgl",
+        "shaders",
+        "canvas",
+        "web-audio"
+      ],
+      "createdAt": "2026-12-31",
+      "featured": false,
+      "entry": "index.html",
+      "cover": null,
+      "live": null,
+      "series": null,
+      "variant": null,
+      "sourceFile": "blue-hour.html",
+      "path": "entries/blue-hour/index.html",
+      "viewerPath": "viewer.html?slug=blue-hour",
+      "url": "entries/blue-hour/index.html",
+      "viewerUrl": "viewer.html?slug=blue-hour",
+      "sizeBytes": 1000498
     },
     {
       "slug": "amazing-eyes",

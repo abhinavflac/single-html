@@ -1,0 +1,27 @@
+{
+  "title": "Blue Hour — an explorable storybook castle",
+  "slug": "blue-hour",
+  "summary": "An explorable storybook castle at blue hour, with winding paths, discoverable places, and a cinematic three-dimensional world.",
+  "createdAt": "2026-12-31",
+  "model": {
+    "name": "Astra 6.2"
+  },
+  "kind": "experience",
+  "tags": [
+    "castle",
+    "3d",
+    "exploration",
+    "storybook",
+    "interactive"
+  ],
+  "tech": [
+    "three.js",
+    "webgl",
+    "shaders",
+    "canvas",
+    "web-audio"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "sourceFile": "blue-hour.html"
+}
