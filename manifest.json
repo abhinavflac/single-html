@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-31T10:49:17.684Z",
+  "generatedAt": "2026-12-31T10:50:55.145Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,7 +9,7 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 4,
+  "count": 5,
   "entries": [
     {
       "slug": "aurelia",
@@ -119,6 +119,41 @@
       "url": "entries/where-the-ocean-remembers/index.html",
       "viewerUrl": "viewer.html?slug=where-the-ocean-remembers",
       "sizeBytes": 60931611
+    },
+    {
+      "slug": "opus-vermiculatum",
+      "title": "Opus Vermiculatum — Living Gecko Mosaic Ecosystem",
+      "summary": "A living Roman mosaic ecosystem with animated geckos, insect hunts, tactile stone chimes, and a sunlit Mediterranean soundscape.",
+      "model": {
+        "name": "Gemini 4 Neon",
+        "vendor": "Google"
+      },
+      "kind": "experience",
+      "tags": [
+        "gecko",
+        "mosaic",
+        "interactive",
+        "generative-art",
+        "music",
+        "simulation"
+      ],
+      "tech": [
+        "canvas",
+        "web-audio"
+      ],
+      "createdAt": "2026-11-23",
+      "featured": false,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "sourceFile": "index.html",
+      "path": "entries/opus-vermiculatum/index.html",
+      "viewerPath": "viewer.html?slug=opus-vermiculatum",
+      "url": "entries/opus-vermiculatum/index.html",
+      "viewerUrl": "viewer.html?slug=opus-vermiculatum",
+      "sizeBytes": 160587
     },
     {
       "slug": "nocturne-in-stained-glass",

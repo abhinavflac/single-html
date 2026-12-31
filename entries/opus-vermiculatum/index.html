@@ -1,0 +1,3803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Opus Vermiculatum — Living Gecko Mosaic Ecosystem</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #d8cfc0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+
+  #mosaic {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Subtle floating top instruction whisper (auto-fades cleanly) */
+  .hint {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 16px;
+    border-radius: 999px;
+    background: rgba(24, 21, 17, 0.72);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(240, 230, 210, 0.18);
+    color: rgba(246, 239, 226, 0.92);
+    font-size: 11.5px;
+    letter-spacing: 0.025em;
+    pointer-events: none;
+    text-align: center;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+    z-index: 20;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+  .hint.show { opacity: 1; }
+
+  /* Sleek limestone-glass bottom control dock */
+  .dock {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 9px;
+    border-radius: 999px;
+    background: rgba(22, 19, 16, 0.76);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(238, 226, 206, 0.2);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.36);
+    color: #efe7d9;
+    font-size: 11.5px;
+    letter-spacing: 0.02em;
+    opacity: 0.72;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 30;
+    max-width: 96vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dock::-webkit-scrollbar { display: none; }
+  .dock:hover { opacity: 0.98; }
+
+  .dock button {
+    appearance: none;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #dad0be;
+    font: inherit;
+    font-size: 11.5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dock button:hover {
+    color: #fffbf2;
+    background: rgba(242, 232, 212, 0.14);
+  }
+  .dock button.active {
+    background: rgba(235, 220, 194, 0.24);
+    color: #fffdf8;
+    border-color: rgba(242, 228, 204, 0.36);
+  }
+  .dock .sep {
+    width: 1px;
+    height: 15px;
+    background: rgba(238, 226, 206, 0.2);
+    flex: 0 0 auto;
+    margin: 0 2px;
+  }
+
+  /* Subtle floating badge showing catches / status when hunting */
+  .badge {
+    position: fixed;
+    top: 16px;
+    right: 18px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: rgba(22, 19, 16, 0.62);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(238, 226, 206, 0.16);
+    color: rgba(242, 233, 218, 0.88);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    pointer-events: none;
+    z-index: 20;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+  }
+  .badge.show { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="mosaic"></canvas>
+
+<div class="hint" id="hint">Brush stone to chime · Click to drop an insect · Click &amp; hold to lure or pet a gecko · Double-click to strum</div>
+<div class="badge" id="badge">Caught: 0</div>
+
+<div class="dock" id="dock" aria-label="Living Mosaic Controls">
+  <button id="btnAlive" class="active" title="Full living ecosystem: walk, hunt insects, bask & interact">Alive</button>
+  <button id="btnHunt" title="Active hunting frenzy with extra insects">Hunt</button>
+  <button id="btnWander" title="Free roaming exploration across the entire floor">Wander</button>
+  <button id="btnClone" title="Exact resting Yin-Yang mosaic pose from reference photo">Yin-Yang Clone</button>
+  <div class="sep"></div>
+  <button id="btnBug" title="Drop a courtyard beetle or sun-moth">+ Bug</button>
+  <button id="btnGecko" title="Toggle 2 classic geckos or add a 3rd baby gecko">Geckos: 2</button>
+  <button id="btnSun" class="active" title="Toggle drifting Mediterranean sunlight">Sun</button>
+  <button id="btnSound" title="Toggle interactive stone chimes & courtyard soundscape">♪ Sound</button>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================================
+  // 0. MATH, PRNG, NOISE & QUERY FLAGS
+  // =========================================================================
+  const TAU = Math.PI * 2;
+  const PI = Math.PI;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smoothstep = (e0, e1, x) => {
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+  function angleDiff(a, b) {
+    let d = a - b;
+    while (d > PI) d -= TAU;
+    while (d < -PI) d += TAU;
+    return d;
+  }
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function() {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const PERM = new Uint8Array(512);
+  (() => {
+    const r = mulberry32(81923);
+    const p = new Uint8Array(256);
+    for (let i = 0; i < 256; i++) p[i] = i;
+    for (let i = 255; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      const tmp = p[i]; p[i] = p[j]; p[j] = tmp;
+    }
+    for (let i = 0; i < 512; i++) PERM[i] = p[i & 255];
+  })();
+
+  function fade(t) { return t * t * t * (t * (t * 6 - 15) + 10); }
+  function noise2(x, y) {
+    const X = Math.floor(x) & 255, Y = Math.floor(y) & 255;
+    const xf = x - Math.floor(x), yf = y - Math.floor(y);
+    const u = fade(xf), v = fade(yf);
+    const aa = PERM[PERM[X] + Y] / 255;
+    const ab = PERM[PERM[X] + Y + 1] / 255;
+    const ba = PERM[PERM[X + 1] + Y] / 255;
+    const bb = PERM[PERM[X + 1] + Y + 1] / 255;
+    return lerp(lerp(aa, ba, u), lerp(ab, bb, u), v);
+  }
+  function fbm(x, y, oct = 4) {
+    let val = 0, amp = 0.5, freq = 1, norm = 0;
+    for (let i = 0; i < oct; i++) {
+      val += amp * noise2(x * freq, y * freq);
+      norm += amp; amp *= 0.5; freq *= 2.02;
+    }
+    return val / norm;
+  }
+
+  const params = new URLSearchParams(location.search);
+  const INIT_MODE = params.get("mode") || "alive";
+  const HIDE_HUD = params.get("hud") === "0";
+  const FROZEN_T = params.has("t");
+  const INIT_T = FROZEN_T ? (parseFloat(params.get("t")) || 0) : 0;
+  if (HIDE_HUD) {
+    document.getElementById("dock").style.display = "none";
+    document.getElementById("hint").style.display = "none";
+    document.getElementById("badge").style.display = "none";
+  }
+
+  // =========================================================================
+  // 1. INTERACTIVE MEDITERRANEAN SOUND ENGINE (INSPIRED BY FLOWERS.HTML)
+  //    Warm courtyard reverb + evolving harmonic pad + stone-marimba chimes +
+  //    whoosh + strum + gecko ceramic footsteps + crisp tongue snap!
+  // =========================================================================
+  const SND = {
+    ctx: null, on: false, ready: false,
+    chordI: 0, nextChord: 0, lastNote: 0, lastWhoosh: 0, lastStep: 0, arpT: 0,
+    energy: 0,
+    // Warm sunlit Mediterranean Lydian/Dorian progression
+    chords: [
+      [50, 57, 62, 66], // Dmaj9 warmth
+      [52, 59, 64, 67], // Em7 courtyard breeze
+      [48, 55, 60, 64], // Cmaj7 sunlit alabaster
+      [45, 52, 57, 62], // Asus4 calm marble
+    ],
+    curChord: [50, 57, 62, 66],
+
+    init() {
+      if (this.ctx) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const c = this.ctx = new AC();
+      const t = c.currentTime;
+
+      const master = this.master = c.createGain();
+      master.gain.value = 0;
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 3.5;
+      comp.attack.value = 0.008; comp.release.value = 0.28;
+      master.connect(comp); comp.connect(c.destination);
+
+      // Courtyard limestone reverb impulse response
+      const len = Math.floor(c.sampleRate * 2.8);
+      const ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const x = i / len;
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - x, 2.7) * (i < 160 ? i / 160 : 1);
+        }
+      }
+      const rv = this.rev = c.createConvolver();
+      rv.buffer = ir;
+      const rvg = c.createGain(); rvg.gain.value = 0.65;
+      rv.connect(rvg); rvg.connect(master);
+
+      // Warm harmonic stone-pad bus
+      this.padBus = c.createGain(); this.padBus.gain.value = 0;
+      const lp = this.padLP = c.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 1800; lp.Q.value = 0.5;
+      this.padBus.connect(lp); lp.connect(master);
+      const ps = c.createGain(); ps.gain.value = 0.38;
+      lp.connect(ps); ps.connect(rv);
+
+      // FX bus (dry + warm stone courtyard reflections)
+      this.fx = c.createGain();
+      this.fx.connect(master);
+      const fs = c.createGain(); fs.gain.value = 0.52;
+      this.fx.connect(fs); fs.connect(rv);
+
+      // Soft warm organ/harp periodic wave
+      const wave = c.createPeriodicWave(
+        new Float32Array([0, 0, 0, 0, 0, 0]),
+        new Float32Array([0, 1, 0.18, 0.06, 0.025, 0.01])
+      );
+      this.voices = [];
+      for (let i = 0; i < 4; i++) {
+        const g = c.createGain(); g.gain.value = 0.075;
+        const pan = c.createStereoPanner(); pan.pan.value = (i - 1.5) * 0.34;
+        g.connect(pan); pan.connect(this.padBus);
+        const o1 = c.createOscillator(), o2 = c.createOscillator();
+        o1.setPeriodicWave(wave); o2.setPeriodicWave(wave);
+        o1.frequency.value = mtof(this.curChord[i]);
+        o2.frequency.value = mtof(this.curChord[i]) * 1.003 + 0.3;
+        o1.connect(g); o2.connect(g);
+        o1.start(t); o2.start(t);
+        this.voices.push({ o1, o2, g });
+      }
+
+      // Noise buffer for limestone whoosh, insect wing flutter & ceramic taps
+      const nb = this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const nd = nb.getChannelData(0);
+      for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+
+      this.nextChord = t + 0.1;
+      this.ready = true;
+    },
+
+    setOn(on) {
+      this.on = on;
+      if (on && !this.ctx) this.init();
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime;
+      if (on) {
+        if (this.ctx.state === "suspended") this.ctx.resume();
+        this.master.gain.setTargetAtTime(0.95, t, 0.35);
+      } else {
+        this.master.gain.setTargetAtTime(0, t, 0.15);
+      }
+    },
+
+    scaleNote(frac) {
+      const ch = this.curChord;
+      const s = [...ch.map(n => n + 12), ...ch.map(n => n + 24), ch[0] + 36].sort((a, b) => a - b);
+      return s[clamp(Math.floor(frac * s.length), 0, s.length - 1)];
+    },
+
+    update(dt) {
+      this.energy *= Math.exp(-dt * 1.6);
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t >= this.nextChord) {
+        const ch = this.chords[this.chordI % this.chords.length];
+        this.curChord = ch;
+        this.chordI++;
+        this.nextChord = t + 6.4;
+        this.voices.forEach((v, i) => {
+          const f = mtof(ch[i]);
+          v.o1.frequency.setTargetAtTime(f, t, 0.16);
+          v.o2.frequency.setTargetAtTime(f * 1.003 + 0.3, t, 0.16);
+        });
+      }
+      this.padBus.gain.setTargetAtTime(0.42 + this.energy * 0.18, t, 0.35);
+      this.padLP.frequency.setTargetAtTime(1400 + this.energy * 2600, t, 0.18);
+
+      // Gentle occasional ambient courtyard stone-harp sparkle
+      this.arpT -= dt;
+      if (this.arpT <= 0) {
+        this.arpT = 0.55 + Math.random() * 0.9;
+        if (Math.random() < 0.24) {
+          const ch = this.curChord;
+          this.stoneChime(ch[(Math.random() * 4) | 0] + 24, 0.025, (Math.random() - 0.5) * 0.7, true);
+        }
+      }
+    },
+
+    // Warm resonant marble/marimba bell chime when brushing mosaic stones!
+    stoneChime(midi, vel = 0.07, pan = 0, quiet = false) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (!quiet && t - this.lastNote < 0.042) return;
+      if (!quiet) this.lastNote = t;
+      const f = mtof(midi);
+      const out = c.createGain(); out.gain.value = vel;
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      out.connect(p); p.connect(this.fx);
+
+      // Marimba / limestone bar harmonics (1.0, 2.75, 4.0)
+      for (const [r, a, d] of [[1, 1.0, 1.4], [2.756, 0.26, 0.55], [4.02, 0.10, 0.28]]) {
+        if (f * r > 14000) continue;
+        const o = c.createOscillator();
+        o.type = r === 1 ? "triangle" : "sine";
+        o.frequency.value = f * r;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(out);
+        o.start(t); o.stop(t + d + 0.05);
+      }
+      if (!quiet) {
+        // Subtle tactile stone click transient
+        const n = c.createBufferSource(); n.buffer = this.noise;
+        const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 3400; bp.Q.value = 2.0;
+        const ng = c.createGain();
+        ng.gain.setValueAtTime(0.14, t);
+        ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
+        n.connect(bp); bp.connect(ng); ng.connect(out);
+        n.start(t, Math.random() * 0.7, 0.04);
+      }
+    },
+
+    // Plucked courtyard harp note (spawning insects / petting gecko)
+    pluck(midi, vel = 0.09, pan = 0, when = 0) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime + when;
+      const f = mtof(midi);
+      const out = c.createGain(); out.gain.value = vel;
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2800;
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      out.connect(lp); lp.connect(p); p.connect(this.fx);
+      for (const [r, a, d, type] of [[1, 1, 0.95, "triangle"], [2, 0.34, 0.42, "sine"], [3.01, 0.12, 0.22, "sine"]]) {
+        const o = c.createOscillator(); o.type = type; o.frequency.value = f * r;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(a, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(out);
+        o.start(t); o.stop(t + d + 0.05);
+      }
+    },
+
+    // Airy limestone wave whoosh on fast swipe!
+    whoosh(dur = 0.38, vel = 0.08, f0 = 2600, f1 = 620, pan = 0) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t - this.lastWhoosh < 0.14) return;
+      this.lastWhoosh = t;
+      const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true;
+      const bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.Q.value = 1.7;
+      bp.frequency.setValueAtTime(f0, t);
+      bp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(vel, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      n.connect(bp); bp.connect(g); g.connect(p); p.connect(this.fx);
+      n.start(t); n.stop(t + dur + 0.05);
+    },
+
+    // Delicate dry ceramic stone-tap when a walking gecko plants a foot!
+    footstep(pan = 0) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      if (t - this.lastStep < 0.075) return;
+      this.lastStep = t;
+      const n = c.createBufferSource(); n.buffer = this.noise;
+      const bp = c.createBiquadFilter(); bp.type = "bandpass";
+      bp.frequency.value = 1600 + Math.random() * 900; bp.Q.value = 3.5;
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.022, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.022);
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      n.connect(bp); bp.connect(g); g.connect(p); p.connect(this.master);
+      n.start(t, Math.random() * 0.8, 0.03);
+    },
+
+    // Elastic sticky gecko tongue THWIP + celebratory catch bell!
+    tongueStrike(caught, pan = 0) {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      const p = c.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      p.connect(this.fx);
+
+      // Quick elastic pitch whip
+      const o = c.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(240, t);
+      o.frequency.exponentialRampToValueAtTime(860, t + 0.055);
+      o.frequency.exponentialRampToValueAtTime(320, t + 0.11);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.08, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+      o.connect(g); g.connect(p);
+      o.start(t); o.stop(t + 0.15);
+
+      if (caught) {
+        // Crisp joyful twin harmonic chime on successful catch!
+        const ch = this.curChord;
+        this.stoneChime(ch[2] + 24, 0.09, pan, true);
+        setTimeout(() => this.stoneChime(ch[3] + 24, 0.07, pan, true), 65);
+      }
+    },
+
+    // Full-chord resonant double-click strum + deep stone boom!
+    strum() {
+      if (!this.ctx || !this.on) return;
+      const c = this.ctx, t = c.currentTime;
+      const ch = this.curChord;
+      const notes = [...ch.map(n => n + 12), ...ch.map(n => n + 24)];
+      notes.forEach((n, i) => this.pluck(n, 0.085, -0.55 + i * 0.16, i * 0.055));
+      const o = c.createOscillator(); o.type = "sine";
+      o.frequency.setValueAtTime(145, t);
+      o.frequency.exponentialRampToValueAtTime(44, t + 0.65);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 1.5);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + 1.6);
+      this.whoosh(0.75, 0.09, 950, 220, 0);
+    }
+  };
+
+  // =========================================================================
+  // 2. PROCEDURAL PHOTOREALISTIC 512x512 ROMAN TRAVERTINE & SERPENTINE TEXTURES
+  // =========================================================================
+  function createStoneTextures() {
+    function make(S, fn) {
+      const c = document.createElement("canvas");
+      c.width = S; c.height = S;
+      const x = c.getContext("2d");
+      const id = x.createImageData(S, S);
+      const d = id.data;
+      for (let py = 0; py < S; py++) {
+        for (let px = 0; px < S; px++) {
+          const [r, g, b] = fn(px, py, S);
+          const i = (py * S + px) * 4;
+          d[i] = clamp(r | 0, 0, 255);
+          d[i + 1] = clamp(g | 0, 0, 255);
+          d[i + 2] = clamp(b | 0, 0, 255);
+          d[i + 3] = 255;
+        }
+      }
+      x.putImageData(id, 0, 0);
+      return c;
+    }
+
+    // 1. Rich 512x512 Honed Roman Travertine Marble (sedimentary veins, warm ochre clouds, porous limestone pits!)
+    const trav = make(512, (x, y, s) => {
+      const nx = x / s * 8, ny = y / s * 8;
+      const warp = fbm(nx * 1.35, ny * 1.35, 4) * 2.4;
+      const strata = Math.sin((nx * 0.85 + ny * 2.8 + warp * 2.0) * PI);
+      const vein = Math.pow(Math.max(0, 1 - Math.abs(strata)), 4.2);
+      const cloud = fbm(nx * 1.9 + 7.2, ny * 1.9 + 3.4, 4);
+      const blotch = fbm(nx * 4.2 + 21.5, ny * 4.2 + 14.1, 3);
+      const poreN = noise2(x * 0.34 + 5.1, y * 0.34 + 12.7);
+      const microPit = noise2(x * 0.72 + 41.3, y * 0.72 + 19.2);
+      const pit = poreN < 0.095 ? -34 : (microPit < 0.06 ? -24 : (poreN > 0.94 ? 12 : 0));
+      const grain = (noise2(x * 0.95, y * 0.95) - 0.5) * 18;
+      const v = 128 + (cloud - 0.5) * 42 + (blotch - 0.5) * 26 - vein * 28 + pit + grain;
+      // Warm limestone-ochre tint inside veins and clouds
+      return [v + vein * 6 + (blotch - 0.5) * 8, v + vein * 2 + (blotch - 0.5) * 3, v - vein * 9 - (blotch - 0.5) * 7];
+    });
+
+    // 2. Verde Antico / Olive Serpentine marble
+    const serp = make(256, (x, y, s) => {
+      const nx = x / s * 5, ny = y / s * 5;
+      const w1 = fbm(nx * 1.8, ny * 1.8, 4) * 2.5;
+      const streak = Math.abs(Math.sin((nx * 2.4 - ny * 1.8 + w1 * 2.3) * PI));
+      const calcite = Math.pow(Math.max(0, 1 - streak), 11.0);
+      const crystal = (noise2(x * 0.68 + 19, y * 0.68 + 37) - 0.5) * 24;
+      const cloud = (fbm(nx * 2.6 + 4, ny * 2.6 + 9, 3) - 0.5) * 32;
+      const v = 128 + cloud + crystal + calcite * 64;
+      return [v - 2 + calcite * 14, v + 3 + calcite * 10, v - 3 + calcite * 6];
+    });
+
+    // 3. Kiln-fired burnt terracotta / red jasper stone
+    const terra = make(256, (x, y, s) => {
+      const nx = x / s * 7, ny = y / s * 7;
+      const cloud = (fbm(nx * 2.1, ny * 2.1, 4) - 0.5) * 36;
+      const grit = (noise2(x * 0.9, y * 0.9) - 0.5) * 20;
+      const sp = noise2(x * 0.52 + 23, y * 0.52 + 11);
+      const dk = sp < 0.065 ? -28 : (sp > 0.95 ? 24 : 0);
+      const v = 128 + cloud + grit + dk;
+      return [v + 6, v - 2, v - 8];
+    });
+
+    return { trav, serp, terra };
+  }
+
+  const STONE_TEX = createStoneTextures();
+
+  // =========================================================================
+  // 3. PICTURE-PERFECT PROCEDURAL OPUS VERMICULATUM GECKO MOSAIC GENERATOR
+  //    Builds ~200+ crisp, solid, zero-gap hand-cut stone tesserae directly in
+  //    canonical anatomical coordinates, matching lizard-patterns.jpg faithfully!
+  // =========================================================================
+  // Reference photo dimensions: 736 x 1010 -> canonical gecko spine length ~805px
+  const REF_W = 736, REF_H = 1010;
+  const REF_SPINES = [
+    // Lizard 0 (Top): snout down-left -> arched back -> sweeping right tail
+    [
+      [241, 411], [243, 378], [244, 344], [250, 304], [264, 264],
+      [292, 226], [336, 200], [388, 192], [442, 198], [494, 214],
+      [542, 238], [584, 272], [614, 320], [636, 382], [648, 456],
+      [654, 536], [656, 616], [651, 694], [641, 756], [631, 800]
+    ],
+    // Lizard 1 (Bottom): snout up-right -> arched belly -> sweeping left tail
+    [
+      [492, 604], [492, 636], [493, 672], [486, 712], [472, 752],
+      [444, 788], [400, 814], [348, 822], [294, 814], [242, 796],
+      [194, 770], [154, 732], [124, 682], [102, 616], [90, 540],
+      [84, 462], [85, 384], [93, 314], [105, 262], [116, 224]
+    ]
+  ];
+
+  // Exact anatomical width profile (in reference px, scaled cleanly for viewport/baby geckos)
+  function geckoHalfWidth(s) {
+    if (s < 0.025) return lerp(8.0, 18.5, s / 0.025);
+    if (s < 0.068) return lerp(18.5, 35.0, (s - 0.025) / 0.043);
+    if (s < 0.095) return lerp(35.0, 41.5, (s - 0.068) / 0.027); // wide cheek/eyes
+    if (s < 0.145) return lerp(41.5, 35.5, (s - 0.095) / 0.050); // neck
+    if (s < 0.220) return lerp(35.5, 43.0, (s - 0.145) / 0.075); // shoulder
+    if (s < 0.340) return lerp(43.0, 47.0, Math.sin(((s - 0.220) / 0.120) * PI * 0.5)); // mid torso
+    if (s < 0.455) return lerp(47.0, 40.5, (s - 0.340) / 0.115); // hip
+    if (s < 0.545) return lerp(40.5, 28.0, (s - 0.455) / 0.090); // tail base
+    if (s < 0.680) return lerp(28.0, 18.5, (s - 0.545) / 0.135); // upper tail
+    if (s < 0.830) return lerp(18.5, 10.5, (s - 0.680) / 0.150); // mid tail
+    if (s < 0.945) return lerp(10.5, 4.8, (s - 0.830) / 0.115);  // fine tail
+    return lerp(4.8, 1.3, (s - 0.945) / 0.055);                   // razor tip
+  }
+
+  // Exact measured color palettes directly from lizard-patterns.jpg (deep jewel-like serpentine & rich burnt-sienna!)
+  const PAL = {
+    olive: [
+      [82, 92, 57], [74, 84, 51], [92, 102, 65], [68, 78, 47], [86, 95, 60], [78, 88, 54]
+    ],
+    oliveLight: [
+      [98, 108, 70], [92, 101, 66], [105, 114, 77]
+    ],
+    forest: [
+      [25, 38, 28], [32, 46, 33], [20, 31, 23], [38, 52, 37], [28, 42, 30]
+    ],
+    obsidian: [
+      [11, 16, 13], [16, 23, 18], [8, 12, 10], [20, 29, 22], [14, 20, 16]
+    ],
+    terra: [
+      [136, 52, 26], [148, 58, 29], [122, 44, 22], [142, 55, 27], [129, 48, 24]
+    ],
+    travertine: [
+      [243, 238, 229], [236, 228, 216], [247, 242, 235], [224, 214, 198],
+      [239, 232, 220], [229, 219, 204], [245, 240, 232], [218, 206, 189],
+      [233, 224, 211], [238, 227, 212], [226, 217, 204]
+    ]
+  };
+
+  function pickPal(arr, rng, jitter = 6, correlated = false) {
+    const base = arr[Math.floor(rng() * arr.length)];
+    if (correlated) {
+      // Natural warm stone brightness + warmth shift (never creates unnatural pastel pink/green!)
+      const dL = (rng() - 0.5) * jitter * 2;
+      const dW = (rng() - 0.5) * jitter * 0.7;
+      return [
+        clamp(Math.round(base[0] + dL + dW), 0, 255),
+        clamp(Math.round(base[1] + dL + dW * 0.45), 0, 255),
+        clamp(Math.round(base[2] + dL - dW * 0.7), 0, 255)
+      ];
+    }
+    return [
+      clamp(Math.round(base[0] + (rng() - 0.5) * jitter * 2), 0, 255),
+      clamp(Math.round(base[1] + (rng() - 0.5) * jitter * 2), 0, 255),
+      clamp(Math.round(base[2] + (rng() - 0.5) * jitter * 2), 0, 255)
+    ];
+  }
+
+  // Hand-chipped stone polygon renderer (crisp beveled Roman marble tessera with natural stone grain & pores!)
+  function drawTesseraPoly(ctx, pts, rgb, mat, seed, sunX, sunY, shadeDelta = 0, extraGlow = 0) {
+    const n = pts.length;
+    if (n < 3) return;
+
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+      const v1x = p0[0] - p1[0], v1y = p0[1] - p1[1];
+      const v2x = p2[0] - p1[0], v2y = p2[1] - p1[1];
+      const l1 = Math.hypot(v1x, v1y) || 1, l2 = Math.hypot(v2x, v2y) || 1;
+      const r = Math.min(1.25, l1 * 0.24, l2 * 0.24);
+      const sx = p1[0] + (v1x / l1) * r, sy = p1[1] + (v1y / l1) * r;
+      const ex = p1[0] + (v2x / l2) * r, ey = p1[1] + (v2y / l2) * r;
+      if (i === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+      ctx.quadraticCurveTo(p1[0], p1[1], ex, ey);
+    }
+    ctx.closePath();
+
+    // Base stone fill with natural tonal warmth & directional gradient
+    const lit = 1.0 + shadeDelta * 0.24 + extraGlow * 0.22;
+    const r = clamp(Math.round(rgb[0] * lit + extraGlow * 26), 0, 255);
+    const g = clamp(Math.round(rgb[1] * lit + extraGlow * 18), 0, 255);
+    const b = clamp(Math.round(rgb[2] * lit + extraGlow * 6), 0, 255);
+
+    const p0 = pts[0], p2 = pts[n >> 1];
+    const grad = ctx.createLinearGradient(p0[0], p0[1], p2[0], p2[1]);
+    const dv = mat === "bg" ? 8 : (mat === "obsidian" ? 6 : 12);
+    grad.addColorStop(0, `rgb(${clamp(r + dv, 0, 255)},${clamp(g + dv, 0, 255)},${clamp(b + dv - 1, 0, 255)})`);
+    grad.addColorStop(0.55, `rgb(${r},${g},${b})`);
+    grad.addColorStop(1, `rgb(${clamp(r - dv, 0, 255)},${clamp(g - dv, 0, 255)},${clamp(b - dv, 0, 255)})`);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // Natural mineral veining & calcite/limestone micro-character inside each tile!
+    const mx = (p0[0] + p2[0]) * 0.5, my = (p0[1] + p2[1]) * 0.5;
+    if (mat === "bg") {
+      // Subtle travertine mottled patch & tiny dark limestone pore
+      if ((seed & 3) !== 0) {
+        const vx = (pts[1][0] - p0[0]) * 0.28, vy = (pts[1][1] - p0[1]) * 0.28;
+        ctx.strokeStyle = "rgba(156, 142, 122, 0.24)";
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        ctx.moveTo(mx - vx, my - vy);
+        ctx.lineTo(mx + vx, my + vy);
+        ctx.stroke();
+      }
+      if ((seed & 1) === 0) {
+        const px = mx + (((seed >> 4) & 7) - 3.5) * 1.3;
+        const py = my + (((seed >> 8) & 7) - 3.5) * 1.3;
+        ctx.fillStyle = "rgba(130, 116, 98, 0.24)";
+        ctx.beginPath();
+        ctx.ellipse(px, py, 1.15, 0.72, (seed & 15) * 0.2, 0, TAU);
+        ctx.fill();
+      }
+    } else if (mat === "forest" || mat === "obsidian" || mat === "olive") {
+      // Authentic milky-white Verde Antico calcite vein hairline on ~45% of serpentine stones!
+      if ((seed % 5) < 2 && n >= 4) {
+        const vx = (pts[1][0] - p0[0]) * 0.34, vy = (pts[1][1] - p0[1]) * 0.34;
+        ctx.strokeStyle = mat === "obsidian" ? "rgba(195, 204, 190, 0.16)" : "rgba(218, 224, 206, 0.18)";
+        ctx.lineWidth = 0.65;
+        ctx.beginPath();
+        ctx.moveTo(mx - vx, my - vy);
+        ctx.lineTo(mx + vx, my + vy);
+        ctx.stroke();
+      }
+    }
+
+    // Crisp chiseled stone top-left sunlight bevel & recessed undercut edge
+    const sHi = mat === "bg" ? 0.48 : (mat === "terra" ? 0.26 : 0.22);
+    const sLo = mat === "bg" ? 0.28 : 0.45;
+    ctx.strokeStyle = `rgba(255, 252, 242, ${(sHi + Math.max(0, shadeDelta) * 0.22).toFixed(2)})`;
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    if (n >= 4) ctx.lineTo(pts[2][0], pts[2][1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = mat === "bg"
+      ? `rgba(130, 118, 102, ${sLo})`
+      : `rgba(10, 14, 10, ${sLo})`;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  }
+
+  // Build ALL canonical crisp anatomical mosaic tiles for one gecko — tuned directly to lizard-patterns.jpg!
+  function buildGeckoMosaicPlan(seed, outerSign = -1) {
+    const rng = mulberry32(seed);
+    const bodyTiles = [];
+    const spotTiles = [];
+    const eyeTiles = [];
+    const nostrilTiles = [];
+    const snoutAccents = [];
+
+    function addQuadCourse(s0, s1, f0, f1, rgb, mat, role = "body", insetS = 0.0020, insetF = 0.030) {
+      // Organic hand-snapped trapezoid micro-irregularity (authentic craftsman feel, never mechanical brick!)
+      const j0 = (rng() - 0.5) * 0.0022, j1 = (rng() - 0.5) * 0.0022;
+      const jf0 = (rng() - 0.5) * 0.045, jf1 = (rng() - 0.5) * 0.045;
+      bodyTiles.push({
+        type: "quad",
+        s0: s0 + insetS, s1: s1 - insetS,
+        f0: f0 + insetF, f1: f1 - insetF,
+        j: [j0, j1, jf0, jf1],
+        rgb, mat, role,
+        seed: (rng() * 1e9) | 0
+      });
+    }
+
+    // -----------------------------------------------------------------
+    // A. HEAD MOSAIC (s = 0.000 -> 0.145): Deep Olive-Green Crown + Subtle Slender Rust Snout Slivers!
+    // -----------------------------------------------------------------
+    addQuadCourse(0.002, 0.022, -0.32, 0.32, pickPal(PAL.olive, rng), "olive", "head", 0.001, 0.02);
+    nostrilTiles.push({ s: 0.010, f: -0.56, rgb: [10, 14, 11] });
+    nostrilTiles.push({ s: 0.010, f:  0.56, rgb: [10, 14, 11] });
+
+    // Olive outer cheek rim framing the slender rust slivers (just like photo!)
+    addQuadCourse(0.022, 0.064, -0.96, -0.76, pickPal(PAL.olive, rng), "olive", "head", 0.0015, 0.015);
+    addQuadCourse(0.022, 0.064,  0.76,  0.96, pickPal(PAL.forest, rng), "forest", "head", 0.0015, 0.015);
+
+    // 2 SLENDER rust-sienna snout slivers + compact central forehead triangle (exact photo proportions!)
+    snoutAccents.push({
+      pts: [[0.023, -0.72], [0.060, -0.74], [0.058, -0.54], [0.025, -0.50]],
+      rgb: pickPal(PAL.terra, rng, 5), seed: (rng()*1e9)|0
+    });
+    snoutAccents.push({
+      pts: [[0.023,  0.50], [0.058,  0.54], [0.060,  0.74], [0.025,  0.72]],
+      rgb: pickPal(PAL.terra, rng, 5), seed: (rng()*1e9)|0
+    });
+    snoutAccents.push({
+      pts: [[0.048, 0.0], [0.062, -0.18], [0.062, 0.18]],
+      rgb: pickPal(PAL.terra, rng, 4), seed: (rng()*1e9)|0
+    });
+
+    // Snout olive stone courses
+    addQuadCourse(0.022, 0.046, -0.46, 0.0, pickPal(PAL.olive, rng), "olive", "head", 0.0014, 0.02);
+    addQuadCourse(0.022, 0.046,  0.0, 0.46, pickPal(PAL.olive, rng), "olive", "head", 0.0014, 0.02);
+    addQuadCourse(0.046, 0.066, -0.50, -0.20, pickPal(PAL.olive, rng), "olive", "head", 0.0014, 0.02);
+    addQuadCourse(0.046, 0.066,  0.20,  0.50, pickPal(PAL.olive, rng), "olive", "head", 0.0014, 0.02);
+
+    // Forehead / Eyes / Crown (4 clean sculpted courses)
+    const headRows = [0.066, 0.090, 0.116, 0.144];
+    for (let r = 0; r < headRows.length - 1; r++) {
+      const sa = headRows[r], sb = headRows[r + 1];
+      const fCols = r === 0
+        ? [-0.74, -0.36, 0.02, 0.38, 0.74]
+        : [-0.98, -0.50, -0.02, 0.46, 0.98];
+      for (let c = 0; c < fCols.length - 1; c++) {
+        const fa = fCols[c], fb = fCols[c + 1];
+        const isInner = c === fCols.length - 2;
+        const pal = isInner ? PAL.forest : (c === 0 ? PAL.oliveLight : PAL.olive);
+        addQuadCourse(sa, sb, fa, fb, pickPal(pal, rng), isInner ? "forest" : "olive", "head", 0.0016, 0.024);
+      }
+    }
+
+    eyeTiles.push({ eyeIdx: 0, s: 0.080, f: -0.90, rgb: [8, 11, 9] });
+    eyeTiles.push({ eyeIdx: 1, s: 0.080, f:  0.90, rgb: [8, 11, 9] });
+
+    // -----------------------------------------------------------------
+    // B. NECK & ARCHING TORSO (s = 0.144 -> 0.518)
+    //    - Rich Outer Olive-Moss Arch Course (f: -1.0 -> -0.60)
+    //    - Deep Obsidian-Black & Dark-Pine Inner Belly Courses (f: +0.34 -> +1.0)
+    //    - Organic Irregular Hand-Snapped Dark-Basalt Center Matrix cradling
+    //      12 Deep Burnt-Sienna Rounded & Triangular Dorsal Spots!
+    // -----------------------------------------------------------------
+    const nTorsoRows = 14;
+    const sTorso0 = 0.144, sTorso1 = 0.520;
+    for (let r = 0; r < nTorsoRows; r++) {
+      const sa = lerp(sTorso0, sTorso1, r / nTorsoRows);
+      const sb = lerp(sTorso0, sTorso1, (r + 1) / nTorsoRows);
+      const sm = (sa + sb) * 0.5;
+
+      // 1) Crisp outer dorsal olive-moss border course
+      addQuadCourse(sa, sb, -1.0, -0.58, pickPal(r % 3 === 0 ? PAL.oliveLight : PAL.olive, rng), "olive", "torso", 0.0018, 0.022);
+
+      // 2) Deep obsidian & dark-pine inner shadowed belly courses (gives authentic photo richness!)
+      addQuadCourse(sa, sb, 0.34, 0.68, pickPal(r % 3 === 0 ? PAL.forest : PAL.obsidian, rng), "obsidian", "torso", 0.0018, 0.024);
+      addQuadCourse(sa, sb, 0.68, 1.00, pickPal(PAL.obsidian, rng), "obsidian", "torso", 0.0018, 0.022);
+
+      // 3) Center dorsal band: shoulder/hip transitions use rectangular courses,
+      //    mid-torso (r=2..11) uses ORGANIC IRREGULAR POLYGONAL HAND-CUT DARK KEYSTONES!
+      const isSpottedZone = sm > 0.205 && sm < 0.455;
+      if (!isSpottedZone) {
+        addQuadCourse(sa, sb, -0.58, -0.10, pickPal(PAL.forest, rng), "forest", "torso", 0.0018, 0.024);
+        addQuadCourse(sa, sb, -0.10,  0.34, pickPal(PAL.obsidian, rng), "obsidian", "torso", 0.0018, 0.024);
+      } else {
+        // Staggered organic hand-cut dark charcoal/pine irregular polygons (breaks up brick uniformity!)
+        const stag = (r % 2 === 0) ? 0.06 : -0.06;
+        const cuts = [-0.58, -0.26 + stag, 0.05 + stag * 0.7, 0.34];
+        for (let c = 0; c < cuts.length - 1; c++) {
+          const fa = cuts[c], fb = cuts[c + 1];
+          // Randomly split one cell diagonally into 2 authentic triangular hand-snapped basalt chips!
+          if (rng() < 0.42) {
+            const pA = [sa + 0.0018, fa + 0.022], pB = [sb - 0.0018, fa + 0.022];
+            const pC = [sb - 0.0018, fb - 0.022], pD = [sa + 0.0018, fb - 0.022];
+            bodyTiles.push({ type: "tri", pts: [pA, pB, pC], rgb: pickPal(PAL.obsidian, rng), mat: "obsidian", role: "torso", seed: (rng()*1e9)|0 });
+            bodyTiles.push({ type: "tri", pts: [pA, pC, pD], rgb: pickPal(rng() < 0.35 ? PAL.forest : PAL.obsidian, rng), mat: "obsidian", role: "torso", seed: (rng()*1e9)|0 });
+          } else {
+            const pal = (c === 0 && rng() < 0.35) ? PAL.forest : PAL.obsidian;
+            addQuadCourse(sa, sb, fa, fb, pickPal(pal, rng), pal === PAL.forest ? "forest" : "obsidian", "torso", 0.0018, 0.024);
+          }
+        }
+      }
+    }
+
+    // 12 Organically Clustered Deep Burnt-Sienna Dorsal Spots (exact irregular pebble/shard cluster in mid-torso!)
+    const spotLayout = [
+      [0.245, -0.32, 0.0110, 0.16, 6],
+      [0.260, -0.02, 0.0095, 0.14, 5],
+      [0.278, -0.44, 0.0105, 0.15, 5],
+      [0.292, -0.14, 0.0155, 0.22, 7], // hero round pebble spot!
+      [0.305,  0.18, 0.0115, 0.16, 5],
+      [0.328, -0.36, 0.0135, 0.18, 6],
+      [0.338, -0.04, 0.0145, 0.20, 6], // hero pebble spot 2!
+      [0.356,  0.19, 0.0105, 0.15, 4],
+      [0.372, -0.22, 0.0125, 0.17, 5],
+      [0.388,  0.08, 0.0115, 0.16, 4],
+      [0.408, -0.26, 0.0100, 0.14, 5],
+      [0.422, -0.02, 0.0095, 0.13, 4],
+    ];
+    for (const [ss, ff, rs, rf, nV] of spotLayout) {
+      const verts = [];
+      const baseA = rng() * TAU;
+      for (let k = 0; k < nV; k++) {
+        const a = baseA + (k / nV) * TAU + (rng() - 0.5) * 0.22;
+        const rad = 0.86 + rng() * 0.24;
+        verts.push([ss + Math.cos(a) * rs * rad, ff + Math.sin(a) * rf * rad]);
+      }
+      spotTiles.push({ pts: verts, rgb: pickPal(PAL.terra, rng, 6), seed: (rng()*1e9)|0 });
+    }
+
+    // -----------------------------------------------------------------
+    // C. LONG SWEEPING TAPERING TAIL (s = 0.520 -> 1.000): Deep Forest & Obsidian Jewel Track!
+    // -----------------------------------------------------------------
+    const nTailDual = 11;
+    for (let r = 0; r < nTailDual; r++) {
+      const sa = lerp(0.520, 0.785, r / nTailDual);
+      const sb = lerp(0.520, 0.785, (r + 1) / nTailDual);
+      const outPal = (r % 3 === 0) ? PAL.olive : PAL.forest;
+      addQuadCourse(sa, sb, -1.0, -0.02, pickPal(outPal, rng), outPal === PAL.olive ? "olive" : "forest", "tail", 0.0020, 0.04);
+      const inPal = (r % 4 === 2) ? PAL.forest : PAL.obsidian;
+      addQuadCourse(sa, sb, 0.02, 1.0, pickPal(inPal, rng), inPal === PAL.obsidian ? "obsidian" : "forest", "tail", 0.0020, 0.04);
+    }
+
+    const nTailSingle = 8;
+    for (let r = 0; r < nTailSingle; r++) {
+      const sa = lerp(0.785, 0.996, r / nTailSingle);
+      const sb = lerp(0.785, 0.996, (r + 1) / nTailSingle);
+      const isTip = r === nTailSingle - 1;
+      const pal = (r % 2 === 0) ? PAL.forest : PAL.olive;
+      if (isTip) {
+        bodyTiles.push({
+          type: "tri",
+          pts: [[sa + 0.002, -0.88], [sa + 0.002, 0.88], [1.0, 0.0]],
+          rgb: pickPal(PAL.forest, rng), mat: "forest", role: "tail", seed: (rng()*1e9)|0
+        });
+      } else {
+        addQuadCourse(sa, sb, -0.95, 0.95, pickPal(pal, rng), pal === PAL.olive ? "olive" : "forest", "tail", 0.0022, 0.04);
+      }
+    }
+
+    // -----------------------------------------------------------------
+    // D. FOUR FULL-REACH SCULPTED LIMBS & BOLD SPLAYED BURNT-SIENNA TOES!
+    //    Exact mirror-symmetric reptilian biomechanics:
+    //    - Front elbows bend BACKWARD toward tail (fl_out: +1, fl_in: -1)
+    //    - Rear knees bend FORWARD toward head (rl_out: -1, rl_in: +1)
+    // -----------------------------------------------------------------
+    const limbSpecs = [
+      { id: 0, name: "fl_out", anchorS: 0.195, side: -1, isRear: false, dark: false, L1: 46, L2: 40, bend:  1, restDist: 64, fwdBias:  36, toeFwdBias: 0.52 },
+      { id: 1, name: "fl_in",  anchorS: 0.175, side:  1, isRear: false, dark: false, L1: 44, L2: 38, bend: -1, restDist: 60, fwdBias:  34, toeFwdBias: 0.52 },
+      { id: 2, name: "rl_out", anchorS: 0.422, side: -1, isRear: true,  dark: false, L1: 46, L2: 40, bend: -1, restDist: 66, fwdBias: -10, toeFwdBias: 0.16 },
+      { id: 3, name: "rl_in",  anchorS: 0.398, side:  1, isRear: true,  dark: true,  L1: 44, L2: 38, bend:  1, restDist: 64, fwdBias:  -6, toeFwdBias: 0.16 },
+    ];
+
+    const limbPlans = limbSpecs.map((ls) => {
+      const upperTiles = [], lowerTiles = [], toeTiles = [];
+      const palMain = ls.dark ? PAL.obsidian : PAL.olive;
+      const matMain = ls.dark ? "obsidian" : "olive";
+      const kneeRgb = pickPal(ls.dark ? PAL.obsidian : PAL.olive, rng);
+      const wristRgb = pickPal(ls.dark ? PAL.obsidian : PAL.olive, rng);
+      const kneeSeed = (rng() * 1e9) | 0;
+      const wristSeed = (rng() * 1e9) | 0;
+
+      if (ls.isRear && !ls.dark) {
+        // Muscular bent-knee outer rear leg (2x2 olive & deep-forest stones!)
+        for (let r = 0; r < 2; r++) {
+          const u0 = r * 0.5, u1 = (r + 1) * 0.5;
+          upperTiles.push({ u0: u0 + 0.035, u1: u1 - 0.035, v0: -16, v1: -1.2, rgb: pickPal(PAL.olive, rng), mat: "olive", seed: (rng()*1e9)|0 });
+          upperTiles.push({ u0: u0 + 0.035, u1: u1 - 0.035, v0:  1.2, v1: 16, rgb: pickPal(PAL.forest, rng), mat: "forest", seed: (rng()*1e9)|0 });
+        }
+        for (let r = 0; r < 2; r++) {
+          const u0 = r * 0.5, u1 = (r + 1) * 0.5;
+          lowerTiles.push({ u0: u0 + 0.035, u1: u1 - 0.035, v0: -14, v1: -1.2, rgb: pickPal(PAL.olive, rng), mat: "olive", seed: (rng()*1e9)|0 });
+          lowerTiles.push({ u0: u0 + 0.035, u1: u1 - 0.035, v0:  1.2, v1: 14, rgb: pickPal(PAL.forest, rng), mat: "forest", seed: (rng()*1e9)|0 });
+        }
+      } else if (ls.dark) {
+        // Bold shadowed jet-black inner rear leg!
+        for (let r = 0; r < 2; r++) {
+          const u0 = r * 0.5, u1 = (r + 1) * 0.5;
+          upperTiles.push({ u0: u0 + 0.035, u1: u1 - 0.035, v0: -18, v1: -1.2, rgb: pickPal(PAL.obsidian, rng), mat: "obsidian", seed: (rng()*1e9)|0 });
+          upperTiles.push({ u0: u0 + 0.035, u1: u1 - 0.035, v0:  1.2, v1: 18, rgb: pickPal(PAL.obsidian, rng), mat: "obsidian", seed: (rng()*1e9)|0 });
+        }
+        lowerTiles.push({ u0: 0.04, u1: 0.95, v0: -13, v1: 13, rgb: pickPal(PAL.obsidian, rng), mat: "obsidian", seed: (rng()*1e9)|0 });
+      } else {
+        const nU = 3, nL = 2;
+        for (let r = 0; r < nU; r++) {
+          upperTiles.push({
+            u0: r / nU + 0.03, u1: (r + 1) / nU - 0.03, v0: -12.5, v1: 12.5,
+            rgb: pickPal(r === 0 ? PAL.forest : palMain, rng), mat: matMain, seed: (rng()*1e9)|0
+          });
+        }
+        for (let r = 0; r < nL; r++) {
+          lowerTiles.push({
+            u0: r / nL + 0.035, u1: (r + 1) / nL - 0.035, v0: -11.5, v1: 11.5,
+            rgb: pickPal(palMain, rng), mat: matMain, seed: (rng()*1e9)|0
+          });
+        }
+      }
+
+      // 4 BOLD, LONG, WIDELY SPLAYED BURNT-SIENNA TEARDROP TOES (exact match to photo!)
+      const toeAngles = [-1.06, -0.36, 0.30, 1.04];
+      const toeLens = [42, 48, 46, 39];
+      for (let ti = 0; ti < 4; ti++) {
+        toeTiles.push({
+          ti, relAng: toeAngles[ti], len: toeLens[ti],
+          baseRgb: pickPal(ls.dark ? PAL.obsidian : PAL.olive, rng),
+          padRgb: pickPal(PAL.terra, rng, 6),
+          seed: (rng() * 1e9) | 0
+        });
+      }
+      return { ...ls, upperTiles, lowerTiles, toeTiles, kneeRgb, wristRgb, kneeSeed, wristSeed };
+    });
+
+    // -----------------------------------------------------------------
+    // E. HAND-CUT IRREGULAR SCALLOPED TRAVERTINE ANDAMENTO HALO RING
+    //    (Irregular hand-nipped trapezoids & wedges matching lizard-patterns.jpg!)
+    // -----------------------------------------------------------------
+    const haloBody = [];
+    for (let side of [-1, 1]) {
+      let sCur = 0.0;
+      while (sCur < 0.992) {
+        const step = clamp(0.028 + rng() * 0.018, 0.024, 0.048);
+        const sNext = Math.min(1.0, sCur + step);
+        haloBody.push({
+          s0: sCur + 0.0018, s1: sNext - 0.0018, side,
+          thick0: 25 + (rng() - 0.5) * 6,
+          thick1: 25 + (rng() - 0.5) * 6,
+          rgb: pickPal(PAL.travertine, rng, 9, true),
+          uvx: Math.floor(rng() * 380), uvy: Math.floor(rng() * 380),
+          uvRot: (rng() - 0.5) * PI * 2,
+          seed: (rng() * 1e9) | 0
+        });
+        sCur = sNext;
+      }
+    }
+    const haloSnout = [];
+    {
+      let aCur = -1.46;
+      while (aCur < 1.38) {
+        const da = 0.34 + rng() * 0.20;
+        const aNext = Math.min(1.46, aCur + da);
+        haloSnout.push({
+          a0: aCur, a1: aNext,
+          r0: 14 + (rng() - 0.5) * 2.5,
+          r1: 45 + (rng() - 0.5) * 6,
+          rgb: pickPal(PAL.travertine, rng, 9, true),
+          uvx: Math.floor(rng() * 380), uvy: Math.floor(rng() * 380),
+          seed: (rng() * 1e9) | 0
+        });
+        aCur = aNext;
+      }
+    }
+    // Authentic 2-ring hand-cut paw halo (inner irregular filler stones behind toes + chunky chiseled outer border stones!)
+    const haloPaws = [0, 1, 2, 3].map(() => {
+      const inner = [], outer = [];
+      let aIn = -1.78;
+      while (aIn < 1.64) {
+        const da = 0.52 + rng() * 0.24;
+        const aNext = Math.min(1.78, aIn + da);
+        inner.push({
+          a0: aIn, a1: aNext,
+          r0: 15 + (rng() - 0.5) * 2,
+          r1: 44 + (rng() - 0.5) * 4,
+          rgb: pickPal(PAL.travertine, rng, 9, true),
+          uvx: Math.floor(rng() * 380), uvy: Math.floor(rng() * 380),
+          seed: (rng() * 1e9) | 0
+        });
+        aIn = aNext;
+      }
+      let aOut = -1.84;
+      while (aOut < 1.72) {
+        const da = 0.34 + rng() * 0.20;
+        const aNext = Math.min(1.84, aOut + da);
+        outer.push({
+          a0: aOut, a1: aNext,
+          r0: 45 + (rng() - 0.5) * 3,
+          r1: 72 + (rng() - 0.5) * 5,
+          rgb: pickPal(PAL.travertine, rng, 9, true),
+          uvx: Math.floor(rng() * 380), uvy: Math.floor(rng() * 380),
+          seed: (rng() * 1e9) | 0
+        });
+        aOut = aNext;
+      }
+      return { inner, outer };
+    });
+
+    return { bodyTiles, spotTiles, eyeTiles, nostrilTiles, snoutAccents, limbPlans, haloBody, haloSnout, haloPaws };
+  }
+
+  // Analytic 2-bone Inverse Kinematics (preserves exact leg lengths & organic knee/elbow bend!)
+  function solve2BoneIK(sx, sy, wx, wy, L1, L2, bendSign) {
+    const dx = wx - sx, dy = wy - sy;
+    const dist = Math.hypot(dx, dy);
+    const d = clamp(dist, Math.abs(L1 - L2) + 0.5, L1 + L2 - 0.25);
+    const ux = dx / (dist || 1), uy = dy / (dist || 1);
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d);
+    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const mx = sx + a * ux, my = sy + a * uy;
+    return [mx - bendSign * uy * h, my + bendSign * ux * h];
+  }
+
+  // =========================================================================
+  // 4. FULL-SCREEN SEAMLESS TRAVERTINE MOSAIC FLOOR + INTERACTIVE SPRING GRID
+  // =========================================================================
+  const canvas = document.getElementById("mosaic");
+  const ctx = canvas.getContext("2d", { alpha: false });
+
+  let VW = window.innerWidth, VH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let REF_SCALE = 1, REF_OX = 0, REF_OY = 0; // Maps reference 736x1010 Yin-Yang frame cleanly into viewport center!
+
+  // Static baked full-screen travertine slab + live interactive spring tile metadata
+  let bgStaticCanvas = null;
+  let floorTiles = [];
+  let floorCols = 0, floorRows = 0, floorPitch = 28;
+  let floorTileSpriteCanvas = null; // Pre-baked 8 travertine stone tile texture variants for fast live 3D redraws!
+
+  function refToScreen(rx, ry) {
+    return [REF_OX + rx * REF_SCALE, REF_OY + ry * REF_SCALE];
+  }
+
+  // Helper: paint ONE photorealistic travertine marble stone with real clipped sedimentary veining & pores!
+  function paintTravertineStone(ctx, pts, rgb, uvx, uvy, uvRot, seed, shadeDelta = 0, extraGlow = 0) {
+    const n = pts.length;
+    if (n < 3) return;
+    let cx = 0, cy = 0, minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    for (let i = 0; i < n; i++) {
+      const px = pts[i][0], py = pts[i][1];
+      cx += px; cy += py;
+      if (px < minX) minX = px; if (px > maxX) maxX = px;
+      if (py < minY) minY = py; if (py > maxY) maxY = py;
+    }
+    cx /= n; cy /= n;
+    const bw = Math.max(8, maxX - minX), bh = Math.max(8, maxY - minY);
+
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i + n - 1) % n], p1 = pts[i], p2 = pts[(i + 1) % n];
+      const v1x = p0[0] - p1[0], v1y = p0[1] - p1[1];
+      const v2x = p2[0] - p1[0], v2y = p2[1] - p1[1];
+      const l1 = Math.hypot(v1x, v1y) || 1, l2 = Math.hypot(v2x, v2y) || 1;
+      const r = Math.min(1.5, l1 * 0.22, l2 * 0.22);
+      const sx = p1[0] + (v1x / l1) * r, sy = p1[1] + (v1y / l1) * r;
+      const ex = p1[0] + (v2x / l2) * r, ey = p1[1] + (v2y / l2) * r;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      ctx.quadraticCurveTo(p1[0], p1[1], ex, ey);
+    }
+    ctx.closePath();
+
+    // Base warm cream/alabaster/oatmeal stone fill
+    const lit = 1.0 + shadeDelta * 0.24 + extraGlow * 0.20;
+    const r = clamp(Math.round(rgb[0] * lit + extraGlow * 24), 0, 255);
+    const g = clamp(Math.round(rgb[1] * lit + extraGlow * 17), 0, 255);
+    const b = clamp(Math.round(rgb[2] * lit + extraGlow * 6), 0, 255);
+
+    ctx.save();
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fill();
+    ctx.clip();
+
+    // Stamp unique rotated crop of 512x512 photorealistic sedimentary travertine marble grain!
+    ctx.globalCompositeOperation = "overlay";
+    ctx.globalAlpha = 0.62;
+    const crop = clamp(Math.ceil(Math.hypot(bw, bh) * 1.18) + 6, 20, 120);
+    ctx.translate(cx, cy);
+    ctx.rotate(uvRot);
+    ctx.drawImage(STONE_TEX.trav, uvx, uvy, crop, crop, -crop * 0.5, -crop * 0.5, crop, crop);
+    ctx.restore();
+
+    // Soft top-left sunlit stone chamfer + recessed warm-taupe undercut rim
+    ctx.strokeStyle = `rgba(255, 253, 246, ${(0.52 + Math.max(0, shadeDelta) * 0.24).toFixed(2)})`;
+    ctx.lineWidth = 1.0;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    ctx.lineTo(pts[1][0], pts[1][1]);
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(120, 108, 92, 0.34)";
+    ctx.lineWidth = 0.78;
+    ctx.stroke();
+  }
+
+  function buildTravertineFloor() {
+    VW = window.innerWidth;
+    VH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(VW * dpr);
+    canvas.height = Math.round(VH * dpr);
+
+    // Center the iconic 736x1010 Yin-Yang courtyard cleanly inside the full-screen travertine floor!
+    const isPortraitRef = (VW / VH) < 0.85;
+    const marginY = isPortraitRef ? 0 : (VH < 640 ? 18 : 28);
+    const marginX = isPortraitRef ? 0 : 20;
+    REF_SCALE = Math.min((VW - marginX * 2) / REF_W, (VH - marginY * 2) / REF_H);
+    REF_OX = (VW - REF_W * REF_SCALE) * 0.5;
+    REF_OY = (VH - REF_H * REF_SCALE) * 0.5;
+
+    // Authentic Roman travertine stone pitch matching lizard-patterns.jpg (~28.8px in 736x1010 ref)
+    floorPitch = clamp(28.8 * REF_SCALE, 22, 35);
+    floorCols = Math.ceil(VW / floorPitch) + 3;
+    floorRows = Math.ceil(VH / floorPitch) + 3;
+
+    bgStaticCanvas = document.createElement("canvas");
+    bgStaticCanvas.width = canvas.width;
+    bgStaticCanvas.height = canvas.height;
+    const bctx = bgStaticCanvas.getContext("2d");
+    bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Warm weathered Roman lime-mortar bed with realistic tonal aging & grit!
+    const mortarGrad = bctx.createRadialGradient(VW * 0.5, VH * 0.48, 40, VW * 0.5, VH * 0.5, Math.max(VW, VH) * 0.82);
+    mortarGrad.addColorStop(0, "#bfb4a3");
+    mortarGrad.addColorStop(0.65, "#b6aa98");
+    mortarGrad.addColorStop(1, "#aa9e8c");
+    bctx.fillStyle = mortarGrad;
+    bctx.fillRect(0, 0, VW, VH);
+
+    // Sandy mortar grain across bed
+    const travPat = bctx.createPattern(STONE_TEX.trav, "repeat");
+    bctx.save();
+    bctx.globalCompositeOperation = "overlay";
+    bctx.globalAlpha = 0.44;
+    bctx.fillStyle = travPat;
+    bctx.fillRect(0, 0, VW, VH);
+    bctx.restore();
+
+    // 2. SHARED PERTURBED VERTEX LATTICE (TRUE HAND-LAID ROMAN OPUS TESSELLATUM!)
+    //    No sterile bricks! Adjacent hand-cut stones share wavy organic mortar seams,
+    //    varying stone widths/heights, subtle trapezoidal slants, chipped 5th facets,
+    //    and occasional hand-nipped split keystone pairs just like lizard-patterns.jpg!
+    floorTiles = [];
+    const rng = mulberry32(718293);
+    const gx0 = ((REF_OX + 34 * REF_SCALE) % floorPitch) - floorPitch * 1.5;
+    const gy0 = (REF_OY % floorPitch) - floorPitch * 1.5;
+
+    // Build shared perturbed vertex grid V[row][col]
+    const nRowsV = floorRows + 1, nColsV = floorCols + 1;
+    const vx = new Float32Array(nRowsV * nColsV);
+    const vy = new Float32Array(nRowsV * nColsV);
+
+    // Non-uniform natural stone column widths & row heights!
+    const colBaseX = new Float32Array(nColsV);
+    let ax = gx0;
+    for (let c = 0; c < nColsV; c++) {
+      colBaseX[c] = ax;
+      ax += floorPitch * (0.82 + rng() * 0.36);
+    }
+    const rowBaseY = new Float32Array(nRowsV);
+    let ay = gy0;
+    for (let r = 0; r < nRowsV; r++) {
+      rowBaseY[r] = ay;
+      ay += floorPitch * (0.82 + rng() * 0.36);
+    }
+
+    // Perturb every shared masonry corner with organic course wave + craftsman hand-jitter!
+    for (let r = 0; r < nRowsV; r++) {
+      for (let c = 0; c < nColsV; c++) {
+        const bx = colBaseX[c], by = rowBaseY[r];
+        const waveX = (fbm(bx * 0.006 + 2.1, by * 0.006 + 7.4, 2) - 0.5) * floorPitch * 0.42;
+        const waveY = (fbm(bx * 0.006 + 14.3, by * 0.006 + 3.8, 2) - 0.5) * floorPitch * 0.36;
+        const jitX = (rng() - 0.5) * floorPitch * 0.19;
+        const jitY = (rng() - 0.5) * floorPitch * 0.19;
+        vx[r * nColsV + c] = bx + waveX + jitX;
+        vy[r * nColsV + c] = by + waveY + jitY;
+      }
+    }
+
+    // Helper: shrink a convex hand-cut quad inward from its mortar edges by variable organic grout gap
+    function makeInsetStone(rawPts, gapPx) {
+      let cx = 0, cy = 0;
+      for (const p of rawPts) { cx += p[0]; cy += p[1]; }
+      cx /= rawPts.length; cy /= rawPts.length;
+      const out = [];
+      for (let k = 0; k < rawPts.length; k++) {
+        const p = rawPts[k];
+        const dx = p[0] - cx, dy = p[1] - cy;
+        const l = Math.hypot(dx, dy) || 1;
+        // Slight per-vertex uneven hand-chisel gap!
+        const g = gapPx * (0.75 + rng() * 0.55);
+        const nr = Math.max(3, l - g);
+        out.push([cx + (dx / l) * nr, cy + (dy / l) * nr]);
+      }
+      // 22% chance to hand-chip one corner into an authentic 5th subtle chamfered stone facet!
+      if (out.length === 4 && rng() < 0.22) {
+        const ci = Math.floor(rng() * 4);
+        const pPrev = out[(ci + 3) % 4], pCur = out[ci], pNext = out[(ci + 1) % 4];
+        const chip = 0.14 + rng() * 0.12;
+        const a = [lerp(pCur[0], pPrev[0], chip), lerp(pCur[1], pPrev[1], chip)];
+        const b = [lerp(pCur[0], pNext[0], chip), lerp(pCur[1], pNext[1], chip)];
+        out.splice(ci, 1, a, b);
+      }
+      return { cx, cy, worldPts: out };
+    }
+
+    function addFloorStone(rawQuad) {
+      const gap = Math.max(1.15, floorPitch * (0.044 + rng() * 0.032));
+      const { cx, cy, worldPts } = makeInsetStone(rawQuad, gap);
+      if (cx < -floorPitch || cx > VW + floorPitch || cy < -floorPitch || cy > VH + floorPitch) return;
+
+      // Rich organic marble color variation (warm alabaster, ivory, champagne, oatmeal, occasional warm patina!)
+      const cloud = fbm(cx * 0.0052 + 3.1, cy * 0.0052 + 8.7, 3);
+      const base = PAL.travertine[Math.floor(rng() * PAL.travertine.length)];
+      const warmShift = (cloud - 0.5) * 24 + (rng() - 0.5) * 14;
+      // Subtle authentic ochre-limestone aged patina below top gecko chin & occasional soft aged stones
+      const chinDist = Math.hypot(cx - (REF_OX + 350 * REF_SCALE), cy - (REF_OY + 428 * REF_SCALE));
+      const patina = Math.exp(-(chinDist * chinDist) / (2 * 28 * REF_SCALE * 28 * REF_SCALE));
+      const rareWarm = rng() < 0.10 ? (8 + rng() * 10) : 0;
+
+      const rgb = [
+        clamp(Math.round(base[0] + warmShift - patina * 22 - rareWarm * 0.4), 194, 250),
+        clamp(Math.round(base[1] + warmShift * 0.92 - patina * 28 - rareWarm * 0.8), 184, 246),
+        clamp(Math.round(base[2] + warmShift * 0.80 - patina * 38 - rareWarm * 1.3), 166, 238)
+      ];
+
+      const uvx = Math.floor(rng() * 380);
+      const uvy = Math.floor(rng() * 380);
+      const uvRot = (rng() - 0.5) * TAU;
+      const seed = (rng() * 1e9) | 0;
+
+      // Recessed mortar ambient occlusion shadow behind stone
+      bctx.beginPath();
+      bctx.moveTo(worldPts[0][0] + 0.8, worldPts[0][1] + 0.95);
+      for (let k = 1; k < worldPts.length; k++) bctx.lineTo(worldPts[k][0] + 0.8, worldPts[k][1] + 0.95);
+      bctx.closePath();
+      bctx.fillStyle = "rgba(76, 66, 54, 0.28)";
+      bctx.fill();
+
+      // Photorealistic clipped marble-veined stone face!
+      paintTravertineStone(bctx, worldPts, rgb, uvx, uvy, uvRot, seed, 0, 0);
+
+      // Authentic random natural pinpoint limestone pits & warm mineral flecks
+      const nPores = 1 + Math.floor(rng() * 4);
+      for (let p = 0; p < nPores; p++) {
+        const px = cx + (rng() - 0.5) * floorPitch * 0.55;
+        const py = cy + (rng() - 0.5) * floorPitch * 0.55;
+        bctx.fillStyle = rng() < 0.72 ? "rgba(126, 112, 94, 0.28)" : "rgba(255, 253, 248, 0.30)";
+        bctx.beginPath();
+        bctx.ellipse(px, py, 0.65 + rng() * 1.15, 0.45 + rng() * 0.75, rng() * PI, 0, TAU);
+        bctx.fill();
+      }
+
+      const localPts = worldPts.map(p => [p[0] - cx, p[1] - cy]);
+      floorTiles.push({
+        cx, cy, localPts, rgb, uvx, uvy, uvRot, seed,
+        z: 0, vz: 0, tx: 0, ty: 0, vtx: 0, vty: 0,
+        glow: 0, lastChime: -9, phase: rng() * TAU
+      });
+    }
+
+    for (let r = 0; r < floorRows; r++) {
+      for (let c = 0; c < floorCols; c++) {
+        const i00 = r * nColsV + c;
+        const i10 = i00 + 1;
+        const i11 = (r + 1) * nColsV + c + 1;
+        const i01 = (r + 1) * nColsV + c;
+        const p00 = [vx[i00], vy[i00]], p10 = [vx[i10], vy[i10]];
+        const p11 = [vx[i11], vy[i11]], p01 = [vx[i01], vy[i01]];
+
+        const cellW = Math.hypot(p10[0] - p00[0], p10[1] - p00[1]);
+        const cellH = Math.hypot(p01[0] - p00[0], p01[1] - p00[1]);
+
+        // Occasionally split an extra-wide or extra-tall cell organically into 2 hand-nipped keystone chips!
+        if (cellW > floorPitch * 1.24 && rng() < 0.38) {
+          const f1 = 0.42 + rng() * 0.16, f2 = 0.42 + rng() * 0.16;
+          const mTop = [lerp(p00[0], p10[0], f1), lerp(p00[1], p10[1], f1)];
+          const mBot = [lerp(p01[0], p11[0], f2), lerp(p01[1], p11[1], f2)];
+          addFloorStone([p00, mTop, mBot, p01]);
+          addFloorStone([mTop, p10, p11, mBot]);
+        } else if (cellH > floorPitch * 1.24 && rng() < 0.32) {
+          const f1 = 0.42 + rng() * 0.16, f2 = 0.42 + rng() * 0.16;
+          const mL = [lerp(p00[0], p01[0], f1), lerp(p00[1], p01[1], f1)];
+          const mR = [lerp(p10[0], p11[0], f2), lerp(p10[1], p11[1], f2)];
+          addFloorStone([p00, p10, mR, mL]);
+          addFloorStone([mL, mR, p11, p01]);
+        } else {
+          addFloorStone([p00, p10, p11, p01]);
+        }
+      }
+    }
+
+    // Subtle iconic vertical architectural framing grooves from lizard-patterns.jpg!
+    const leftSeamX = REF_OX + 34 * REF_SCALE;
+    const rightSeamX = REF_OX + 702 * REF_SCALE;
+    bctx.save();
+    bctx.strokeStyle = "rgba(118, 108, 92, 0.48)";
+    bctx.lineWidth = Math.max(1.3, 1.9 * REF_SCALE);
+    bctx.beginPath();
+    bctx.moveTo(leftSeamX, 0); bctx.lineTo(leftSeamX, VH);
+    bctx.moveTo(rightSeamX, 0); bctx.lineTo(rightSeamX, VH);
+    bctx.stroke();
+    bctx.restore();
+  }
+
+  // =========================================================================
+  // 5. LIVING COURTYARD INSECTS (BEETLES, SUN-MOTHS, GOLDEN HOVERFLIES!)
+  // =========================================================================
+  const insects = [];
+  let catchCount = 0;
+  const badgeEl = document.getElementById("badge");
+
+  function spawnInsect(x, y, species = null) {
+    const types = ["beetle", "moth", "hoverfly"];
+    const kind = species || types[Math.floor(Math.random() * types.length)];
+    const margin = 60;
+    const sx = x != null ? clamp(x, 30, VW - 30) : (margin + Math.random() * Math.max(100, VW - margin * 2));
+    const sy = y != null ? clamp(y, 30, VH - 30) : (margin + Math.random() * Math.max(100, VH - margin * 2));
+    const ang = Math.random() * TAU;
+    insects.push({
+      id: Math.random(),
+      kind,
+      x: sx, y: sy,
+      vx: Math.cos(ang) * 20, vy: Math.sin(ang) * 20,
+      ang,
+      z: kind === "beetle" ? 0 : (14 + Math.random() * 14), // flying height above marble!
+      targetZ: kind === "beetle" ? 0 : 0,
+      landed: kind === "beetle",
+      stateTimer: 0.6 + Math.random() * 2.2,
+      scurrySpeed: kind === "beetle" ? (58 + Math.random() * 44) : (95 + Math.random() * 65),
+      wingPhase: Math.random() * TAU,
+      legPhase: Math.random() * TAU,
+      turnRate: 0,
+      scale: (kind === "moth" ? 1.1 : (kind === "beetle" ? 0.95 : 0.85)) * clamp(REF_SCALE, 0.75, 1.25),
+      claimedBy: -1, // Exclusive gecko hunter ID -> prevents two geckos ever piling on the same bug!
+      caughtBy: null,
+      dead: false,
+      age: 0
+    });
+    if (insects.length > 18) {
+      const oldest = insects.findIndex(b => !b.caughtBy && b.claimedBy === -1);
+      if (oldest >= 0) insects.splice(oldest, 1);
+    }
+  }
+
+  function updateInsects(dt, t) {
+    const desiredMin = mode === "clone" ? 0 : (mode === "hunt" ? 6 : 3);
+    if (insects.length < desiredMin && Math.random() < dt * 1.1) {
+      // Enter naturally from a sunlit margin or alight onto the marble!
+      const edge = Math.floor(Math.random() * 4);
+      let sx, sy;
+      if (edge === 0) { sx = 24; sy = 80 + Math.random() * (VH - 160); }
+      else if (edge === 1) { sx = VW - 24; sy = 80 + Math.random() * (VH - 160); }
+      else if (edge === 2) { sx = 80 + Math.random() * (VW - 160); sy = 24; }
+      else { sx = 80 + Math.random() * (VW - 160); sy = VH - 24; }
+      spawnInsect(sx, sy);
+    }
+
+    for (let i = insects.length - 1; i >= 0; i--) {
+      const b = insects[i];
+      b.age += dt;
+      if (b.dead) { insects.splice(i, 1); continue; }
+      if (b.caughtBy) continue; // Position controlled by gecko's sticky tongue!
+
+      b.stateTimer -= dt;
+
+      // Gently evade a fast-swiping cursor, OR flutter softly toward held Firefly Lure!
+      let fleeX = 0, fleeY = 0;
+      if (PTR.active) {
+        const dx = b.x - PTR.x, dy = b.y - PTR.y;
+        const d = Math.hypot(dx, dy);
+        const pSpd = Math.hypot(PTR.vx, PTR.vy);
+        if (d < 95 && pSpd > 140) {
+          fleeX = (dx / (d || 1)) * 220;
+          fleeY = (dy / (d || 1)) * 220;
+          if (b.kind !== "beetle") { b.landed = false; b.targetZ = 18; }
+        }
+      }
+
+      if (b.kind === "beetle") {
+        // Real scurrying stop-and-go beetle rhythm!
+        if (b.stateTimer <= 0) {
+          b.moving = !b.moving;
+          b.stateTimer = b.moving ? (0.8 + Math.random() * 1.9) : (0.4 + Math.random() * 1.3);
+          b.turnRate = (Math.random() - 0.5) * 3.4;
+        }
+        if (b.moving || Math.hypot(fleeX, fleeY) > 10) {
+          b.ang += b.turnRate * dt;
+          // Steer smoothly back inside screen boundaries
+          const pad = 68;
+          if (b.x < pad || b.x > VW - pad || b.y < pad || b.y > VH - pad) {
+            const toC = Math.atan2(VH * 0.5 - b.y, VW * 0.5 - b.x);
+            b.ang += angleDiff(toC, b.ang) * dt * 3.5;
+          }
+          const spd = b.scurrySpeed;
+          b.vx = lerp(b.vx, Math.cos(b.ang) * spd + fleeX, Math.min(1, dt * 7));
+          b.vy = lerp(b.vy, Math.sin(b.ang) * spd + fleeY, Math.min(1, dt * 7));
+          b.legPhase += dt * 36;
+        } else {
+          b.vx *= Math.exp(-dt * 12);
+          b.vy *= Math.exp(-dt * 12);
+        }
+        b.x = clamp(b.x + b.vx * dt, 18, VW - 18);
+        b.y = clamp(b.y + b.vy * dt, 18, VH - 18);
+      } else {
+        // Fluttering Sun-Moth / Golden Hoverfly: alternates flying & landing on marble tiles!
+        if (b.stateTimer <= 0) {
+          b.landed = !b.landed;
+          if (b.landed) {
+            b.targetZ = 0;
+            b.stateTimer = 1.6 + Math.random() * 2.8; // prime landing window for gecko tongue strike!
+          } else {
+            b.targetZ = 12 + Math.random() * 16;
+            b.stateTimer = 1.4 + Math.random() * 2.5;
+            b.turnRate = (Math.random() - 0.5) * 4.2;
+          }
+        }
+        b.z = lerp(b.z, b.targetZ, Math.min(1, dt * 4.5));
+        if (!b.landed || b.z > 1.8) {
+          b.wingPhase += dt * (b.kind === "hoverfly" ? 68 : 42);
+          b.ang += (b.turnRate + Math.sin(t * 3.4 + b.id * 20) * 2.2) * dt;
+          const pad = 80;
+          if (b.x < pad || b.x > VW - pad || b.y < pad || b.y > VH - pad) {
+            const toC = Math.atan2(VH * 0.5 - b.y, VW * 0.5 - b.x);
+            b.ang += angleDiff(toC, b.ang) * dt * 4.0;
+          }
+          const spd = b.scurrySpeed;
+          b.vx = lerp(b.vx, Math.cos(b.ang) * spd + fleeX, Math.min(1, dt * 5));
+          b.vy = lerp(b.vy, Math.sin(b.ang) * spd + fleeY, Math.min(1, dt * 5));
+          b.x = clamp(b.x + b.vx * dt, 22, VW - 22);
+          b.y = clamp(b.y + b.vy * dt, 22, VH - 22);
+        } else {
+          // Perched gently on warm travertine, slowly breathing wings!
+          b.wingPhase += dt * 3.2;
+          b.vx *= Math.exp(-dt * 10);
+          b.vy *= Math.exp(-dt * 10);
+        }
+      }
+      if (Math.hypot(b.vx, b.vy) > 6) {
+        b.ang = lerp(b.ang, b.ang + angleDiff(Math.atan2(b.vy, b.vx), b.ang), Math.min(1, dt * 10));
+      }
+    }
+  }
+
+  function drawInsect(ctx, b, sunX, sunY) {
+    const s = b.scale;
+    const shX = b.x - sunX * (3.5 + b.z * 0.85);
+    const shY = b.y - sunY * (3.5 + b.z * 0.85);
+
+    // 1. Soft realistic floor shadow (detaches dynamically with flying altitude z!)
+    ctx.save();
+    ctx.translate(shX, shY);
+    ctx.rotate(b.ang);
+    ctx.fillStyle = `rgba(38, 30, 22, ${clamp(0.32 - b.z * 0.008, 0.10, 0.34).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, (b.kind === "moth" ? 9 : 6.5) * s, (b.kind === "moth" ? 6.5 : 4.2) * s, 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Insect body (elevated slightly toward viewer by flying altitude z)
+    ctx.save();
+    ctx.translate(b.x, b.y - b.z * 0.65);
+    ctx.rotate(b.ang);
+    ctx.scale(s, s);
+
+    if (b.kind === "beetle") {
+      // Tiny animated scurry legs (3 pairs)
+      ctx.strokeStyle = "#2b2218";
+      ctx.lineWidth = 1.1;
+      for (let side of [-1, 1]) {
+        for (let k = -1; k <= 1; k++) {
+          const swing = Math.sin(b.legPhase + k * 2.1 + (side > 0 ? PI : 0)) * 2.4;
+          ctx.beginPath();
+          ctx.moveTo(k * 3.2, side * 3.0);
+          ctx.lineTo(k * 3.8 + swing, side * 8.2);
+          ctx.stroke();
+        }
+      }
+      // Curved twitching antennae
+      const antW = Math.sin(b.age * 11 + b.id * 9) * 1.4;
+      ctx.beginPath();
+      ctx.moveTo(6.5, -1.6); ctx.quadraticCurveTo(10, -4.5 + antW, 13, -5.2 + antW);
+      ctx.moveTo(6.5,  1.6); ctx.quadraticCurveTo(10,  4.5 - antW, 13,  5.2 - antW);
+      ctx.stroke();
+
+      // Iridescent copper-emerald Mediterranean scarab shell
+      const bg = ctx.createRadialGradient(1, -1.5, 0.8, 0, 0, 8);
+      bg.addColorStop(0, "#5e8f60");
+      bg.addColorStop(0.55, "#23422b");
+      bg.addColorStop(1, "#121f16");
+      ctx.fillStyle = bg;
+      ctx.beginPath();
+      ctx.ellipse(-1, 0, 7.2, 4.8, 0, 0, TAU);
+      ctx.fill();
+      // Wing-case seam + glossy specular copper-gold catchlight
+      ctx.strokeStyle = "rgba(18, 26, 18, 0.7)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(-7.5, 0); ctx.lineTo(3.5, 0); ctx.stroke();
+      ctx.fillStyle = "#8a4b26";
+      ctx.beginPath(); ctx.ellipse(5.5, 0, 3.0, 2.8, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "rgba(255, 248, 220, 0.75)";
+      ctx.beginPath(); ctx.ellipse(0.5, -2.0, 2.4, 1.0, -0.25, 0, TAU); ctx.fill();
+    } else if (b.kind === "moth") {
+      // Golden sunlit Mediterranean lacewing / sun-moth!
+      const flap = b.landed && b.z < 1.8
+        ? (0.68 + 0.14 * Math.sin(b.wingPhase))
+        : (0.28 + 0.72 * Math.abs(Math.sin(b.wingPhase)));
+
+      for (let side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(1, side * flap);
+        // Translucent warm golden-cream wing with terracotta eye-spot!
+        const wg = ctx.createRadialGradient(-1, 6, 1, -1, 7, 13);
+        wg.addColorStop(0, "rgba(255, 232, 168, 0.92)");
+        wg.addColorStop(0.65, "rgba(224, 164, 86, 0.82)");
+        wg.addColorStop(1, "rgba(154, 72, 34, 0.75)");
+        ctx.fillStyle = wg;
+        ctx.beginPath();
+        ctx.moveTo(3, 0.8);
+        ctx.bezierCurveTo(9, 6, 5, 15, -3, 13);
+        ctx.bezierCurveTo(-10, 11, -10, 3, -4, 0.8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(124, 62, 28, 0.45)";
+        ctx.lineWidth = 0.7;
+        ctx.stroke();
+        // Terracotta jewel spot on wing
+        ctx.fillStyle = "rgba(162, 62, 28, 0.82)";
+        ctx.beginPath(); ctx.arc(0.5, 8.2, 2.1, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      // Slender warm-bronze moth body + feathery antennae
+      ctx.fillStyle = "#3c2818";
+      ctx.beginPath(); ctx.ellipse(0, 0, 6.2, 1.9, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "#5a3c22"; ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(5.5, -0.8); ctx.quadraticCurveTo(9, -3.5, 11, -4.2);
+      ctx.moveTo(5.5,  0.8); ctx.quadraticCurveTo(9,  3.5, 11,  4.2);
+      ctx.stroke();
+    } else {
+      // Shimmering amber-gold courtyard hoverfly / firefly!
+      const blur = 0.35 + 0.65 * Math.abs(Math.sin(b.wingPhase));
+      for (let side of [-1, 1]) {
+        ctx.fillStyle = `rgba(255, 252, 240, ${(0.55 * blur).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.ellipse(-0.5, side * 5.8 * blur, 4.4, 2.1, side * 0.45, 0, TAU);
+        ctx.fill();
+      }
+      // Amber-striped body with warm sunlit glint
+      ctx.fillStyle = "#2b2014";
+      ctx.beginPath(); ctx.ellipse(0, 0, 6.0, 2.4, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = "#e09c32";
+      ctx.fillRect(-3.5, -2.0, 1.8, 4.0);
+      ctx.fillRect(-0.5, -2.1, 1.8, 4.2);
+      // Warm glow halo on abdomen
+      const gg = ctx.createRadialGradient(-4, 0, 0.5, -4, 0, 9);
+      gg.addColorStop(0, "rgba(255, 224, 115, 0.68)");
+      gg.addColorStop(1, "rgba(255, 224, 115, 0)");
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(-4, 0, 9, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // =========================================================================
+  // 6. SPARKLE / MARBLE-DUST PARTICLE SYSTEM (INSPIRED BY FLOWERS.HTML)
+  // =========================================================================
+  const sparkles = [];
+  function spawnSparkles(x, y, count = 8, vx0 = 0, vy0 = 0, warmGold = true) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * TAU;
+      const sp = 18 + Math.random() * 58;
+      sparkles.push({
+        x: x + (Math.random() - 0.5) * 10,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: vx0 * 0.25 + Math.cos(a) * sp,
+        vy: vy0 * 0.25 + Math.sin(a) * sp - 12,
+        life: 0,
+        maxLife: 0.55 + Math.random() * 0.75,
+        rad: 1.2 + Math.random() * 2.2,
+        rgb: warmGold
+          ? (Math.random() < 0.35 ? [220, 130, 68] : [255, 245, 212])
+          : [232, 245, 216]
+      });
+    }
+    if (sparkles.length > 260) sparkles.splice(0, sparkles.length - 260);
+  }
+
+  // =========================================================================
+  // 7. ARTICULATED FREE-ROAMING, WALKING, HUNTING, TONGUE-STRIKING GECKOS!
+  // =========================================================================
+  const SPINE_N = 28; // Smooth articulated vertebral chain from snout (0) to razor tail tip (27)!
+
+  function resampleRefSpine(refPts, N, scale, ox, oy) {
+    const segs = [0];
+    for (let i = 1; i < refPts.length; i++) {
+      segs.push(segs[i - 1] + Math.hypot(refPts[i][0] - refPts[i - 1][0], refPts[i][1] - refPts[i - 1][1]));
+    }
+    const tot = segs[segs.length - 1];
+    const pts = [];
+    for (let k = 0; k < N; k++) {
+      const target = (k / (N - 1)) * tot;
+      let idx = 0;
+      while (idx < segs.length - 2 && segs[idx + 1] < target) idx++;
+      const f = (target - segs[idx]) / Math.max(1e-6, segs[idx + 1] - segs[idx]);
+      pts.push([
+        ox + lerp(refPts[idx][0], refPts[idx + 1][0], f) * scale,
+        oy + lerp(refPts[idx][1], refPts[idx + 1][1], f) * scale
+      ]);
+    }
+    return { pts, totalLen: tot * scale };
+  }
+
+  function createGecko(id, scaleMult = 1.0) {
+    const refIdx = id % 2;
+    const plan = buildGeckoMosaicPlan(id === 0 ? 7001 : (id === 1 ? 9007 : 13337), -1);
+    const rng = mulberry32(id === 0 ? 11111 : (id === 1 ? 22222 : 33333));
+
+    const sc = REF_SCALE * scaleMult;
+    const baseRes = resampleRefSpine(REF_SPINES[refIdx], SPINE_N, sc, REF_OX, REF_OY);
+    const segLen = baseRes.totalLen / (SPINE_N - 1);
+
+    // If 3rd baby gecko, spawn playfully off to the side
+    const spine = baseRes.pts.map(p => [p[0], p[1]]);
+    if (id === 2) {
+      const ox = VW * 0.16 - spine[0][0], oy = VH * 0.45 - spine[0][1];
+      for (const p of spine) { p[0] += ox; p[1] += oy; }
+    }
+
+    const heading0 = Math.atan2(spine[0][1] - spine[2][1], spine[0][0] - spine[2][0]);
+
+    // Initialize 4 world-space IK limbs cleanly at their exact anatomical home positions!
+    const limbs = plan.limbPlans.map((lp) => ({
+      plan: lp,
+      // World-space planted foot position
+      footX: 0, footY: 0,
+      stepStartX: 0, stepStartY: 0,
+      stepTargetX: 0, stepTargetY: 0,
+      stepping: false,
+      stepT: 0,
+      lift: 0,
+      toeSplay: 0,
+      shoulder: [0, 0],
+      elbow: [0, 0],
+      wrist: [0, 0],
+      upperAng: 0,
+      lowerAng: 0,
+      footAng: 0,
+      stepStartAng: 0,
+      stepTargetAng: 0
+    }));
+
+    const g = {
+      id, refIdx, scaleMult, plan, rng,
+      segLen,
+      spine,
+      spineHome: baseRes.pts.map(p => [p[0], p[1]]), // exact Yin-Yang photo pose!
+      sArr: Array.from({ length: SPINE_N }, (_, i) => i / (SPINE_N - 1)),
+      heading: heading0,
+      headingVel: 0, // Critically-damped angular velocity -> silky smooth turns, ZERO sudden snaps!
+      headYaw: 0, headYawVel: 0,
+      speed: 0,
+      walkPhase: id * PI,
+      // Smooth continuous blend between Still/Clone (0) and Active Hunting/Walking (1)!
+      wakeBlend: 0,
+      cloneSettled: INIT_MODE === "clone",
+      avoidSide: id % 2 === 0 ? 1 : -1, // Consistent passing lane so two geckos curve cleanly past each other!
+      stuckTimer: 0,
+      state: INIT_MODE === "clone" ? "clone" : "bask",
+      stateTimer: id === 0 ? 1.0 : 1.7,
+      wakeDelay: INIT_MODE === "clone" ? 0 : (id === 0 ? 0.9 : 1.5),
+      targetX: spine[0][0],
+      targetY: spine[0][1],
+      prey: null,
+      tongue: { active: false, t: 0, dur: 0.28, tx: 0, ty: 0, caughtBug: null, isTaste: false },
+      tasteTimer: 2.5 + rng() * 3.5,
+      breathPhase: id * 2.1,
+      breathVal: 0,
+      gulpT: 0,
+      blink: 0, blinkState: 0, blinkTimer: 1.5 + rng() * 3.0,
+      tailExcite: 0,
+      tailWavePhase: id * 3.2,
+      petGlow: 0,
+      haloAlpha: id < 2 ? 1.0 : 0.0,
+      limbs
+    };
+
+    snapLimbsToRest(g, id < 2);
+    return g;
+  }
+
+  function releasePrey(g) {
+    if (g.prey) {
+      if (g.prey.claimedBy === g.id) g.prey.claimedBy = -1;
+      g.prey = null;
+    }
+  }
+
+  // Anti-crowding territorial waypoint planner -> eliminates geckos walking in the same direction / hotchpotch!
+  function pickTerritorialWaypoint(g) {
+    const sc = REF_SCALE * g.scaleMult;
+    const rng = g.rng;
+    const padX = Math.max(120 * sc, VW * 0.14);
+    const padY = Math.max(115 * sc, VH * 0.14);
+    // Gentle preferred home hemisphere per gecko (keeps balanced full-screen composition!)
+    const homeCx = g.id === 0 ? VW * 0.36 : (g.id === 1 ? VW * 0.64 : VW * 0.50);
+    const homeCy = g.id === 0 ? VH * 0.34 : (g.id === 1 ? VH * 0.66 : VH * 0.50);
+
+    let bestX = homeCx, bestY = homeCy, bestScore = -1e9;
+    const hx = g.spine[0][0], hy = g.spine[0][1];
+
+    for (let k = 0; k < 12; k++) {
+      const cx = padX + rng() * Math.max(120, VW - padX * 2);
+      const cy = padY + rng() * Math.max(120, VH - padY * 2);
+      const distSelf = Math.hypot(cx - hx, cy - hy);
+      if (distSelf < 140 * sc) continue;
+
+      let minOtherDist = 1e9;
+      let minOtherTargetDist = 1e9;
+      let parallelPenalty = 0;
+      const candAng = Math.atan2(cy - hy, cx - hx);
+
+      for (const o of geckos) {
+        if (o === g) continue;
+        // Distance from other gecko's body/head/tail
+        for (let j = 0; j < SPINE_N; j += 4) {
+          const d = Math.hypot(cx - o.spine[j][0], cy - o.spine[j][1]);
+          if (d < minOtherDist) minOtherDist = d;
+        }
+        const dtg = Math.hypot(cx - o.targetX, cy - o.targetY);
+        if (dtg < minOtherTargetDist) minOtherTargetDist = dtg;
+        // Penalize choosing the exact same travel direction as another moving gecko!
+        if (o.speed > 18 * sc) {
+          const sameDir = Math.cos(angleDiff(candAng, o.heading));
+          if (sameDir > 0.55) parallelPenalty += sameDir * 140;
+        }
+      }
+
+      const distHome = Math.hypot(cx - homeCx, cy - homeCy);
+      // Score favors spacious open areas far from other geckos & their targets + gentle home-territory affinity
+      const score = Math.min(minOtherDist, 420 * sc) * 1.4
+                  + Math.min(minOtherTargetDist, 420 * sc) * 0.9
+                  - distHome * 0.25
+                  - parallelPenalty
+                  + rng() * 35;
+
+      if (score > bestScore) {
+        bestScore = score; bestX = cx; bestY = cy;
+      }
+    }
+    g.targetX = bestX;
+    g.targetY = bestY;
+  }
+
+  function sampleSpineAt(pts, sVal) {
+    const N = pts.length;
+    const f = clamp(sVal, 0, 1) * (N - 1);
+    const i0 = Math.min(N - 2, Math.floor(f));
+    const u = f - i0;
+    const x = lerp(pts[i0][0], pts[i0 + 1][0], u);
+    const y = lerp(pts[i0][1], pts[i0 + 1][1], u);
+    const pa = pts[Math.max(0, i0 - 1)];
+    const pb = pts[Math.min(N - 1, i0 + 2)];
+    let tx = pb[0] - pa[0], ty = pb[1] - pa[1];
+    const len = Math.hypot(tx, ty) || 1;
+    tx /= len; ty /= len;
+    return { x, y, tx, ty, nx: -ty, ny: tx, ang: Math.atan2(ty, tx) };
+  }
+
+  const REF_WRISTS = [
+    [[224, 130], [353, 325], [512, 138], [464, 304]], // Lizard 0 exact wrists from photo!
+    [[514, 888], [388, 688], [218, 874], [272, 706]]  // Lizard 1 exact wrists from photo!
+  ];
+  // Exact central fan direction (radians) of the 4 splayed terracotta paws in lizard-patterns.jpg!
+  const REF_FOOT_ANGS = [
+    [-2.05, 1.58, -0.58, 0.88], // Lizard 0: up-left, down, up-right, down-right
+    [ 1.09, -1.56, 2.56, -2.26] // Lizard 1: down-right, up, down-left, up-left (exact 180 deg twin!)
+  ];
+
+  // Anatomically true gecko foot/toe fan angle: ALWAYS points outward & slightly forward from the spine!
+  // NEVER spins backward 180 deg or points into the belly!
+  function computeNaturalFootAngle(g, lm, exactPhoto = false) {
+    if (exactPhoto && g.id < 2) {
+      return REF_FOOT_ANGS[g.refIdx][lm.plan.id];
+    }
+    const lp = lm.plan;
+    const sp = sampleSpineAt(g.spine, lp.anchorS);
+    // Outward normal from spine (side * N) + forward along spine (-T)
+    const outX = sp.nx * lp.side, outY = sp.ny * lp.side;
+    const fwdX = -sp.tx, fwdY = -sp.ty;
+    // Front paws angle forward-outward (~32 deg forward), rear paws angle outward-slightly-forward (~12 deg)!
+    const fx = outX + fwdX * lp.toeFwdBias;
+    const fy = outY + fwdY * lp.toeFwdBias;
+    return Math.atan2(fy, fx);
+  }
+
+  function computeIdealFootWorld(g, lm) {
+    const sc = REF_SCALE * g.scaleMult;
+    const lp = lm.plan;
+    const sp = sampleSpineAt(g.spine, lp.anchorS);
+    const outX = sp.nx * lp.side, outY = sp.ny * lp.side;
+    const fwdX = -sp.tx, fwdY = -sp.ty;
+    const shOff = geckoHalfWidth(lp.anchorS) * 0.78 * sc;
+    const sx = sp.x + outX * shOff;
+    const sy = sp.y + outY * shOff;
+    const fwdBias = lp.fwdBias * sc;
+    const outDist = lp.restDist * 0.84 * sc;
+    // Stride lead ahead in walking direction (front feet reach forward, rear feet push forward cleanly)
+    const lead = clamp(g.speed * 0.18, 0, 26 * sc);
+    return {
+      sx, sy,
+      fx: sx + outX * outDist + fwdX * (fwdBias + lead),
+      fy: sy + outY * outDist + fwdY * (fwdBias + lead)
+    };
+  }
+
+  function snapLimbsToRest(g, exactPhoto = false) {
+    const sc = REF_SCALE * g.scaleMult;
+    for (let li = 0; li < g.limbs.length; li++) {
+      const lm = g.limbs[li];
+      if (exactPhoto && g.id < 2) {
+        const rw = REF_WRISTS[g.refIdx][li];
+        lm.footX = REF_OX + rw[0] * REF_SCALE;
+        lm.footY = REF_OY + rw[1] * REF_SCALE;
+      } else {
+        const ideal = computeIdealFootWorld(g, lm);
+        lm.footX = ideal.fx; lm.footY = ideal.fy;
+      }
+      lm.footAng = computeNaturalFootAngle(g, lm, exactPhoto);
+      lm.stepping = false; lm.lift = 0;
+      updateLimbIK(g, lm, sc, exactPhoto);
+    }
+  }
+
+  function updateLimbIK(g, lm, sc, skipClamp = false) {
+    const lp = lm.plan;
+    const sp = sampleSpineAt(g.spine, lp.anchorS);
+    const outX = sp.nx * lp.side, outY = sp.ny * lp.side;
+    const fwdX = -sp.tx, fwdY = -sp.ty;
+    const shOff = geckoHalfWidth(lp.anchorS) * 0.78 * sc;
+    const sx = sp.x + outX * shOff;
+    const sy = sp.y + outY * shOff;
+    const L1 = lp.L1 * sc, L2 = lp.L2 * sc;
+
+    // Enforce strict anatomical joint limits when walking so NO foot ever crosses under belly,
+    // collapses into ribs, or hyper-extends into a broken straight stick!
+    let wx = lm.footX, wy = lm.footY;
+    if (!skipClamp && !g.cloneSettled) {
+      const rx = wx - sx, ry = wy - sy;
+      let outComp = rx * outX + ry * outY;
+      let fwdComp = rx * fwdX + ry * fwdY;
+
+      // Never cross inward past comfortable sturdy stance clearance!
+      const minOut = 32 * sc;
+      if (outComp < minOut) outComp = minOut;
+
+      // Respect natural reptilian hip/shoulder forward-backward swing arc!
+      const minFwd = (lp.isRear ? -44 : -22) * sc;
+      const maxFwd = (lp.isRear ?  38 :  62) * sc;
+      fwdComp = clamp(fwdComp, minFwd, maxFwd);
+
+      // Respect comfortable reach radius (never locks straight or collapses on shoulder!)
+      let dist = Math.hypot(outComp, fwdComp);
+      const maxR = (L1 + L2) * 0.94;
+      const minR = Math.max(Math.abs(L1 - L2) + 8 * sc, 28 * sc);
+      if (dist > maxR) {
+        const k = maxR / dist;
+        outComp *= k; fwdComp *= k;
+      } else if (dist < minR && dist > 0.1) {
+        const k = minR / dist;
+        outComp *= k; fwdComp *= k;
+      }
+
+      wx = sx + outX * outComp + fwdX * fwdComp;
+      wy = sy + outY * outComp + fwdY * fwdComp;
+      // Keep planted foot synced smoothly with clamped workspace so it never drifts away
+      lm.footX = wx; lm.footY = wy;
+    }
+
+    const [ex, ey] = solve2BoneIK(sx, sy, wx, wy, L1, L2, lp.bend);
+    lm.shoulder[0] = sx; lm.shoulder[1] = sy;
+    lm.elbow[0] = ex; lm.elbow[1] = ey;
+    lm.wrist[0] = wx; lm.wrist[1] = wy;
+    lm.upperAng = Math.atan2(ey - sy, ex - sx);
+    lm.lowerAng = Math.atan2(wy - ey, wx - ex);
+
+    // Keep foot angle softly bounded within ±42 deg of natural anatomical outward-forward orientation!
+    if (!skipClamp) {
+      const natAng = computeNaturalFootAngle(g, lm, false);
+      const rel = angleDiff(lm.footAng, natAng);
+      if (Math.abs(rel) > 0.72) {
+        lm.footAng = natAng + Math.sign(rel) * 0.72;
+      }
+    }
+  }
+
+  let geckos = [];
+  let mode = ["alive", "hunt", "wander", "clone"].includes(INIT_MODE) ? INIT_MODE : "alive";
+  let sunEnabled = true;
+  let simTime = 0;
+
+  function initGeckos(count = 2) {
+    geckos = [];
+    for (let i = 0; i < count; i++) geckos.push(createGecko(i, i === 2 ? 0.66 : 1.0));
+  }
+
+  function rebuildHomePoses() {
+    for (const g of geckos) {
+      const sc = REF_SCALE * g.scaleMult;
+      const baseRes = resampleRefSpine(REF_SPINES[g.refIdx], SPINE_N, sc, REF_OX, REF_OY);
+      g.segLen = baseRes.totalLen / (SPINE_N - 1);
+      g.spineHome = baseRes.pts;
+      if (mode === "clone") {
+        g.spine = baseRes.pts.map(p => [p[0], p[1]]);
+        snapLimbsToRest(g, g.id < 2);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 8. STONE RIPPLE + CURSOR INTERACTION STATE (HOVER / SWIPE / CLICK / HOLD / DBLCLICK)
+  // =========================================================================
+  const ripples = [];
+  function spawnRipple(x, y, amp = 1.0, speed = 185, width = 44) {
+    ripples.push({ x, y, r: 4, amp, speed, width, age: 0, maxAge: 3.0 });
+    if (ripples.length > 16) ripples.shift();
+  }
+
+  const PTR = {
+    x: -1e4, y: -1e4, px: -1e4, py: -1e4,
+    vx: 0, vy: 0,
+    active: false, down: false,
+    downT: 0, moved: 0,
+    holding: false,
+    pettingGecko: null,
+    lastTapT: 0, lastTapX: 0, lastTapY: 0,
+    lastSwipeT: 0, lastPetChime: 0
+  };
+
+  function findGeckoNear(x, y, maxDist = 56) {
+    let best = null, bd = maxDist;
+    for (const g of geckos) {
+      for (let i = 0; i < 16; i += 2) {
+        const d = Math.hypot(x - g.spine[i][0], y - g.spine[i][1]);
+        if (d < bd) { bd = d; best = g; }
+      }
+    }
+    return best;
+  }
+
+  // =========================================================================
+  // 9. GECKO BIOMECHANICS, SILKY WALKING GAIT, EXCLUSIVE HUNTING & UNCUT TRANSITIONS
+  // =========================================================================
+  function advanceLimbsSmooth(g, dt, sc, forcePhotoTargets = false) {
+    const pairAStepping = g.limbs[0].stepping || g.limbs[3].stepping;
+    const pairBStepping = g.limbs[1].stepping || g.limbs[2].stepping;
+
+    for (let li = 0; li < 4; li++) {
+      const lm = g.limbs[li];
+      const lp = lm.plan;
+      let targetFx, targetFy;
+      if (forcePhotoTargets && g.id < 2) {
+        const rw = REF_WRISTS[g.refIdx][li];
+        targetFx = REF_OX + rw[0] * REF_SCALE;
+        targetFy = REF_OY + rw[1] * REF_SCALE;
+      } else {
+        const ideal = computeIdealFootWorld(g, lm);
+        targetFx = ideal.fx; targetFy = ideal.fy;
+      }
+
+      const targetAng = computeNaturalFootAngle(g, lm, forcePhotoTargets);
+      const footErr = Math.hypot(targetFx - lm.footX, targetFy - lm.footY);
+      const angErr = Math.abs(angleDiff(targetAng, lm.footAng));
+      const isPairA = (li === 0 || li === 3);
+      const otherPairBusy = isPairA ? pairBStepping : pairAStepping;
+
+      if (!lm.stepping) {
+        const strideThresh = forcePhotoTargets
+          ? (otherPairBusy ? 18 : 6) * sc
+          : (otherPairBusy ? 44 : 26) * sc;
+        const reachDist = Math.hypot(lm.footX - lm.shoulder[0], lm.footY - lm.shoulder[1]);
+        const nearLimit = reachDist > (lp.L1 + lp.L2) * 0.86 * sc;
+        // Trigger a natural lifted step when foot lags, reaches stretch limit, or body turns > 30 deg!
+        if (footErr > strideThresh || nearLimit || (!otherPairBusy && angErr > 0.52)) {
+          lm.stepping = true;
+          lm.stepT = 0;
+          lm.stepStartX = lm.footX; lm.stepStartY = lm.footY;
+          lm.stepTargetX = targetFx; lm.stepTargetY = targetFy;
+          lm.stepStartAng = lm.footAng;
+          lm.stepTargetAng = targetAng;
+        }
+      }
+
+      if (lm.stepping) {
+        const stepSpeed = clamp(4.2 + g.speed / (42 * sc), 4.0, 7.8);
+        lm.stepT += dt * stepSpeed;
+        lm.stepTargetX = lerp(lm.stepTargetX, targetFx, Math.min(1, dt * 8));
+        lm.stepTargetY = lerp(lm.stepTargetY, targetFy, Math.min(1, dt * 8));
+        lm.stepTargetAng = lm.stepTargetAng + angleDiff(targetAng, lm.stepTargetAng) * Math.min(1, dt * 8);
+        if (lm.stepT >= 1.0) {
+          lm.stepT = 1.0; lm.stepping = false; lm.lift = 0;
+          lm.footX = lm.stepTargetX; lm.footY = lm.stepTargetY;
+          lm.footAng = lm.stepTargetAng;
+          if (g.speed > 18 * sc) {
+            SND.footstep(clamp((lm.footX / VW) * 2 - 1, -1, 1));
+            spawnRipple(lm.footX, lm.footY, 0.30, 120, 22);
+          }
+        } else {
+          const e = smoothstep(0, 1, lm.stepT);
+          lm.footX = lerp(lm.stepStartX, lm.stepTargetX, e);
+          lm.footY = lerp(lm.stepStartY, lm.stepTargetY, e);
+          lm.footAng = lm.stepStartAng + angleDiff(lm.stepTargetAng, lm.stepStartAng) * e;
+          lm.lift = Math.sin(lm.stepT * PI);
+        }
+      } else {
+        lm.lift = 0;
+      }
+
+      lm.toeSplay = -lm.lift * 0.22;
+      updateLimbIK(g, lm, sc, forcePhotoTargets);
+    }
+  }
+
+  function updateGecko(g, dt, t) {
+    const sc = REF_SCALE * g.scaleMult;
+    const rng = g.rng;
+
+    // 1. Breathing, gulping & natural blinking
+    g.breathVal = Math.sin(t * 1.45 + g.breathPhase) * 0.5 + 0.5;
+    if (g.gulpT > 0) g.gulpT = Math.max(0, g.gulpT - dt * 1.4);
+    g.petGlow *= Math.exp(-dt * 2.5);
+
+    if (g.blinkState === 0) {
+      g.blinkTimer -= dt;
+      if (g.blinkTimer <= 0 && !g.cloneSettled) g.blinkState = 1;
+    } else if (g.blinkState === 1) {
+      g.blink += dt * 10.5;
+      if (g.blink >= 1) { g.blink = 1; g.blinkState = 2; }
+    } else {
+      g.blink -= dt * 6.8;
+      if (g.blink <= 0) { g.blink = 0; g.blinkState = 0; g.blinkTimer = 2.4 + rng() * 4.5; }
+    }
+
+    // 2. STILL / YIN-YANG CLONE MODE — 100% UNCUT SMOOTH WALK-HOME & SILKY SETTLE!
+    //    NEVER auto-hunts bugs placed in this mode; waits calmly until user activates Hunt/Alive/Wander!
+    if (mode === "clone") {
+      releasePrey(g);
+      g.tongue.active = false;
+      g.wakeBlend = Math.max(0, g.wakeBlend - dt * 1.6);
+      g.tailExcite *= Math.exp(-dt * 4.5);
+
+      if (g.cloneSettled) {
+        g.speed = 0; g.headingVel = 0; g.headYaw = 0;
+        for (let i = 0; i < SPINE_N; i++) {
+          g.spine[i][0] = g.spineHome[i][0];
+          g.spine[i][1] = g.spineHome[i][1];
+        }
+        g.heading = Math.atan2(g.spine[0][1] - g.spine[2][1], g.spine[0][0] - g.spine[2][0]);
+        snapLimbsToRest(g, g.id < 2);
+        g.haloAlpha = lerp(g.haloAlpha, g.id < 2 ? 1.0 : 0.0, FROZEN_T ? 1.0 : Math.min(1, dt * 3.5));
+        return;
+      }
+
+      // Smooth 2-stage uncut return home:
+      // Stage A: Walk naturally back toward home snout position using real IK gait
+      // Stage B: Once near home, smoothly curl exact-length spine angles into spineHome + settle paws + glow halo!
+      const homeHead = g.spineHome[0];
+      const homeAng = Math.atan2(g.spineHome[0][1] - g.spineHome[2][1], g.spineHome[0][0] - g.spineHome[2][0]);
+      const dxH = homeHead[0] - g.spine[0][0], dyH = homeHead[1] - g.spine[0][1];
+      const distH = Math.hypot(dxH, dyH);
+
+      if (distH > 68 * sc) {
+        g.settlingHome = false;
+        // Stage A: Natural calm walk home (gently curving around partner if already settled!)
+        let desA = Math.atan2(dyH, dxH);
+        let avX = 0, avY = 0;
+        for (const o of geckos) {
+          if (o === g) continue;
+          const oSc = REF_SCALE * o.scaleMult;
+          for (let j = 0; j < SPINE_N; j += 2) {
+            const dx = g.spine[0][0] - o.spine[j][0], dy = g.spine[0][1] - o.spine[j][1];
+            const d = Math.hypot(dx, dy);
+            const sR = (geckoHalfWidth(0.08) * sc + geckoHalfWidth(o.sArr[j]) * oSc) + 68 * sc;
+            if (d < sR && d > 0.5) {
+              const w = smoothstep(sR, sR * 0.2, d);
+              avX += (dx / d) * w; avY += (dy / d) * w;
+            }
+          }
+        }
+        const avM = Math.hypot(avX, avY);
+        if (avM > 0.05) {
+          desA += angleDiff(Math.atan2(avY, avX), desA) * clamp(avM * 0.65, 0, 0.75);
+        }
+        const wantS = clamp(distH * 0.95, 68, 145) * sc;
+        g.speed = lerp(g.speed, wantS, Math.min(1, dt * 4.0));
+        const dA = angleDiff(desA, g.heading);
+        const om = 4.6;
+        g.headingVel += (om * om * dA - 2 * 0.92 * om * g.headingVel) * dt;
+        g.headingVel = clamp(g.headingVel, -2.8, 2.8);
+        g.heading += g.headingVel * dt;
+        g.headYaw = lerp(g.headYaw, clamp(dA * 0.4, -0.35, 0.35), Math.min(1, dt * 6));
+
+        const stepDist = g.speed * dt;
+        g.walkPhase += (stepDist / (32 * sc)) * PI;
+        g.spine[0][0] += Math.cos(g.heading) * stepDist;
+        g.spine[0][1] += Math.sin(g.heading) * stepDist;
+        for (let i = 1; i < SPINE_N; i++) {
+          const prev = g.spine[i - 1], cur = g.spine[i];
+          let ang = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
+          if (i >= 2) {
+            const pprev = g.spine[i - 2];
+            const prevAng = Math.atan2(prev[1] - pprev[1], prev[0] - pprev[0]);
+            const maxB = i < 14 ? 0.24 : 0.30;
+            const bend = angleDiff(ang, prevAng);
+            if (Math.abs(bend) > maxB) {
+              ang -= (bend - Math.sign(bend) * maxB) * Math.min(0.24, dt * 10);
+            }
+          }
+          cur[0] = prev[0] + Math.cos(ang) * g.segLen;
+          cur[1] = prev[1] + Math.sin(ang) * g.segLen;
+        }
+        g.haloAlpha = lerp(g.haloAlpha, 0, Math.min(1, dt * 4));
+        advanceLimbsSmooth(g, dt, sc, false);
+      } else {
+        // Stage B: Exact-length angular curl into Yin-Yang photo pose (compute old segment angles BEFORE updating prev -> silky 2s curl!)
+        g.settlingHome = true;
+        const oldAngs = new Float32Array(SPINE_N);
+        for (let i = 1; i < SPINE_N; i++) {
+          oldAngs[i] = Math.atan2(g.spine[i][1] - g.spine[i - 1][1], g.spine[i][0] - g.spine[i - 1][0]);
+        }
+        const kHead = 1 - Math.exp(-dt * 4.2);
+        const kAng = 1 - Math.exp(-dt * 3.8);
+        g.speed *= Math.exp(-dt * 6);
+        g.headingVel *= Math.exp(-dt * 6);
+        g.headYaw *= Math.exp(-dt * 5);
+        g.spine[0][0] = lerp(g.spine[0][0], homeHead[0], kHead);
+        g.spine[0][1] = lerp(g.spine[0][1], homeHead[1], kHead);
+        g.heading += angleDiff(homeAng, g.heading) * kHead;
+
+        let maxPosErr = Math.hypot(g.spine[0][0] - homeHead[0], g.spine[0][1] - homeHead[1]);
+        for (let i = 1; i < SPINE_N; i++) {
+          const prev = g.spine[i - 1], cur = g.spine[i];
+          const hPrev = g.spineHome[i - 1], hCur = g.spineHome[i];
+          const tgtAng = Math.atan2(hCur[1] - hPrev[1], hCur[0] - hPrev[0]);
+          const stepAng = clamp(angleDiff(tgtAng, oldAngs[i]) * kAng, -2.1 * dt, 2.1 * dt);
+          const newAng = oldAngs[i] + stepAng;
+          cur[0] = prev[0] + Math.cos(newAng) * g.segLen;
+          cur[1] = prev[1] + Math.sin(newAng) * g.segLen;
+          const err = Math.hypot(cur[0] - hCur[0], cur[1] - hCur[1]);
+          if (err > maxPosErr) maxPosErr = err;
+        }
+        // Smoothly step paws onto exact photo perches!
+        advanceLimbsSmooth(g, dt, sc, true);
+        // Crystallize scalloped white Andamento halo smoothly as posture settles!
+        const settleProg = smoothstep(46 * sc, 6 * sc, maxPosErr);
+        g.haloAlpha = lerp(g.haloAlpha, g.id < 2 ? settleProg : 0, Math.min(1, dt * 4.5));
+        if (maxPosErr < 2.2 * sc && g.limbs.every(l => !l.stepping)) {
+          g.cloneSettled = true;
+          g.haloAlpha = g.id < 2 ? 1.0 : 0.0;
+        }
+      }
+      return;
+    }
+
+    // 3. SILKY UNCUT WAKE-UP RAMP FROM STILL/CLONE -> HUNT / ALIVE / WANDER!
+    g.cloneSettled = false;
+    g.settlingHome = false;
+    if (g.wakeDelay > 0) {
+      g.wakeDelay -= dt;
+    } else {
+      g.wakeBlend = Math.min(1.0, g.wakeBlend + dt * 0.78); // Smooth ~1.3s organic wake-up ramp!
+    }
+    const wakeEase = smoothstep(0, 1, g.wakeBlend);
+
+    // 4. LIVE BEHAVIORAL STATE MACHINE (WALK, PROWL, EXCLUSIVE HUNT, TONGUE-STRIKE, LURE, PET!)
+    const headX = g.spine[0][0], headY = g.spine[0][1];
+    const isBeingPetted = PTR.holding && PTR.pettingGecko === g;
+    const isLureActive = PTR.holding && !PTR.pettingGecko;
+
+    // Update active ballistic sticky tongue
+    if (g.tongue.active) {
+      g.tongue.t += dt / g.tongue.dur;
+      const tg = g.tongue;
+      if (!tg.isTaste && tg.caughtBug && !tg.caughtBug.dead) {
+        if (tg.t >= 0.36) {
+          const retract = clamp((tg.t - 0.36) / 0.64, 0, 1);
+          const e = smoothstep(0, 1, retract);
+          tg.caughtBug.x = lerp(tg.tx, headX, e);
+          tg.caughtBug.y = lerp(tg.ty, headY, e);
+          tg.caughtBug.z = lerp(tg.caughtBug.z, 0, e);
+        }
+      }
+      if (tg.t >= 1.0) {
+        if (!tg.isTaste && tg.caughtBug && !tg.caughtBug.dead) {
+          tg.caughtBug.dead = true;
+          catchCount++;
+          updateBadge();
+          g.gulpT = 1.0;
+          g.blinkState = 1;
+          spawnRipple(headX, headY, 0.85, 165, 38);
+          spawnSparkles(headX, headY, 12, 0, 0, true);
+        }
+        releasePrey(g);
+        tg.active = false;
+        tg.caughtBug = null;
+        g.state = "bask";
+        g.stateTimer = 0.65 + rng() * 1.1;
+      }
+    }
+
+    let wantSpeed = 0;
+    let desiredAng = g.heading;
+    let lookAng = g.heading;
+
+    if (isBeingPetted) {
+      releasePrey(g);
+      g.state = "petted";
+      g.petGlow = lerp(g.petGlow, 1.0, Math.min(1, dt * 6));
+      g.tailExcite = lerp(g.tailExcite, 1.1, Math.min(1, dt * 5));
+      g.blink = lerp(g.blink, 0.82, Math.min(1, dt * 5));
+      wantSpeed = 0;
+      if (t - PTR.lastPetChime > 0.32) {
+        PTR.lastPetChime = t;
+        const pan = clamp((headX / VW) * 2 - 1, -1, 1);
+        SND.pluck(SND.scaleNote(0.25 + rng() * 0.45), 0.06, pan);
+        spawnSparkles(PTR.x, PTR.y, 4, 0, -10, true);
+      }
+    } else if (isLureActive) {
+      releasePrey(g);
+      g.state = "lure";
+      const nG = geckos.length;
+      const baseApproach = Math.atan2(geckos[0].spine[0][1] - PTR.y, geckos[0].spine[0][0] - PTR.x);
+      const flankAng = baseApproach + g.id * (TAU / Math.max(2, nG));
+      const standR = 152 * sc;
+      const stationX = clamp(PTR.x + Math.cos(flankAng) * standR, 110 * sc, VW - 110 * sc);
+      const stationY = clamp(PTR.y + Math.sin(flankAng) * standR, 110 * sc, VH - 110 * sc);
+      const dxL = PTR.x - headX, dyL = PTR.y - headY;
+      const distLure = Math.hypot(dxL, dyL);
+      const dxS = stationX - headX, dyS = stationY - headY;
+      const distStation = Math.hypot(dxS, dyS);
+
+      lookAng = Math.atan2(dyL, dxL);
+      g.tailExcite = lerp(g.tailExcite, 1.15, Math.min(1, dt * 3.5));
+      if (distStation > 44 * sc && distLure > 105 * sc) {
+        desiredAng = Math.atan2(dyS, dxS);
+        wantSpeed = clamp(distStation * 0.82, 75, 148) * sc;
+      } else {
+        desiredAng = lookAng;
+        wantSpeed = distLure < 95 * sc ? 0 : 18 * sc;
+        if (!g.tongue.active && distLure < 175 * sc && Math.abs(angleDiff(lookAng, g.heading)) < 0.40 && rng() < dt * 1.9) {
+          g.tongue = { active: true, t: 0, dur: 0.30, tx: PTR.x, ty: PTR.y, caughtBug: null, isTaste: false };
+          SND.tongueStrike(false, clamp((headX / VW) * 2 - 1, -1, 1));
+          spawnSparkles(PTR.x, PTR.y, 10, 0, 0, true);
+          spawnRipple(PTR.x, PTR.y, 0.9, 170, 34);
+        }
+      }
+    } else if (g.wakeDelay <= 0) {
+      // Validate existing exclusive prey claim (keeps lock-on stable -> zero erratic target flipping!)
+      if (g.prey && (g.prey.dead || g.prey.caughtBy || g.prey.z > 16 || mode === "wander")) {
+        releasePrey(g);
+      }
+
+      // If no current prey, claim ONE strictly unclaimed insect (NEVER two geckos chasing the same bug!)
+      if (!g.prey && mode !== "wander" && !g.tongue.active) {
+        let bestBug = null, bestScore = 1e9;
+        const maxRange = (mode === "hunt" ? Math.max(VW, VH) : 460 * sc);
+        for (const b of insects) {
+          if (b.dead || b.caughtBy || b.z > 16) continue;
+          if (b.claimedBy !== -1 && b.claimedBy !== g.id) continue; // STRICT exclusive ownership!
+          const d = Math.hypot(b.x - headX, b.y - headY);
+          if (d > maxRange) continue;
+          // Slightly prefer bugs away from other geckos so hunters naturally spread out cleanly!
+          let crowdingPen = 0;
+          for (const o of geckos) {
+            if (o === g) continue;
+            const dO = Math.hypot(b.x - o.spine[0][0], b.y - o.spine[0][1]);
+            if (dO < 180 * sc) crowdingPen += (180 * sc - dO) * 1.4;
+          }
+          const score = d + crowdingPen;
+          if (score < bestScore) { bestScore = score; bestBug = b; }
+        }
+        if (bestBug) {
+          g.prey = bestBug;
+          bestBug.claimedBy = g.id;
+        }
+      }
+
+      if (g.prey && !g.tongue.active) {
+        const b = g.prey;
+        g.state = "stalk";
+        const dx = b.x - headX, dy = b.y - headY;
+        const dist = Math.hypot(dx, dy);
+        desiredAng = Math.atan2(dy, dx);
+        lookAng = desiredAng;
+        g.tailExcite = lerp(g.tailExcite, 1.15, Math.min(1, dt * 3.5));
+
+        const aimErr = Math.abs(angleDiff(desiredAng, g.heading));
+        const strikeMin = 42 * sc, strikeMax = 148 * sc;
+        if (dist >= strikeMin && dist <= strikeMax && aimErr < 0.36 && b.z < 11 && wakeEase > 0.45) {
+          b.caughtBy = g;
+          g.tongue = { active: true, t: 0, dur: 0.27, tx: b.x, ty: b.y, caughtBug: b, isTaste: false };
+          SND.tongueStrike(true, clamp((b.x / VW) * 2 - 1, -1, 1));
+          spawnSparkles(b.x, b.y, 14, 0, 0, true);
+          spawnRipple(b.x, b.y, 0.85, 165, 34);
+          wantSpeed = 0;
+        } else if (dist > strikeMax * 0.84) {
+          wantSpeed = (dist > 220 * sc ? 132 : 84) * sc;
+        } else {
+          wantSpeed = 24 * sc;
+        }
+      } else {
+        // Spacious anti-crowding territorial Patrol / Bask across the entire floor!
+        g.tailExcite = lerp(g.tailExcite, 0.25, Math.min(1, dt * 2.5));
+        g.stateTimer -= dt;
+        if (g.stateTimer <= 0) {
+          if (g.state === "bask" || mode === "wander" || mode === "hunt") {
+            g.state = "patrol";
+            pickTerritorialWaypoint(g);
+            g.stateTimer = 3.6 + rng() * 4.4;
+          } else {
+            g.state = "bask";
+            g.stateTimer = 1.6 + rng() * 2.4;
+          }
+        }
+
+        if (g.state === "patrol") {
+          const dx = g.targetX - headX, dy = g.targetY - headY;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 72 * sc) {
+            if (mode === "wander") {
+              pickTerritorialWaypoint(g);
+              g.stateTimer = 3.8 + rng() * 3.6;
+            } else {
+              g.state = "bask";
+              g.stateTimer = 1.6 + rng() * 2.5;
+            }
+          } else {
+            desiredAng = Math.atan2(dy, dx);
+            lookAng = desiredAng;
+            wantSpeed = (88 + Math.sin(t * 1.0 + g.id * 1.9) * 18) * sc;
+          }
+        } else {
+          wantSpeed = 0;
+        }
+      }
+
+      // Smooth hover cursor curiosity (head gaze & gentle tail response)
+      if (PTR.active && !g.tongue.active) {
+        const dHead = Math.hypot(PTR.x - headX, PTR.y - headY);
+        const tailTip = g.spine[SPINE_N - 1];
+        const dTail = Math.hypot(PTR.x - tailTip[0], PTR.y - tailTip[1]);
+        if (dHead < 240 * sc && dHead > 24) {
+          lookAng = Math.atan2(PTR.y - headY, PTR.x - headX);
+          if (dHead < 110 * sc && Math.hypot(PTR.vx, PTR.vy) > 460) {
+            releasePrey(g);
+            g.state = "patrol";
+            const fleeAng = Math.atan2(headY - PTR.y, headX - PTR.x) + g.avoidSide * 0.45;
+            g.targetX = clamp(headX + Math.cos(fleeAng) * 240 * sc, 110 * sc, VW - 110 * sc);
+            g.targetY = clamp(headY + Math.sin(fleeAng) * 240 * sc, 110 * sc, VH - 110 * sc);
+            g.stateTimer = 2.6;
+            wantSpeed = 148 * sc;
+          }
+        }
+        if (dTail < 105 * sc) g.tailExcite = Math.max(g.tailExcite, 1.2);
+      }
+
+      // Occasional inquisitive tiny forked tongue air-taste
+      g.tasteTimer -= dt;
+      if (g.tasteTimer <= 0 && !g.tongue.active && wakeEase > 0.4) {
+        g.tasteTimer = 4.8 + rng() * 6.5;
+        const snoutAng = g.heading + g.headYaw;
+        g.tongue = {
+          active: true, t: 0, dur: 0.34,
+          tx: headX + Math.cos(snoutAng) * 24 * sc,
+          ty: headY + Math.sin(snoutAng) * 24 * sc,
+          caughtBug: null, isTaste: true
+        };
+      }
+    }
+
+    // 5. SILKY PREDICTIVE AVOIDANCE WITH CONSISTENT PASSING LANE (ZERO SUDDEN FLIPS OR STUCK SHOCKS!)
+    let avoidX = 0, avoidY = 0, blockedStrength = 0;
+    const fwdX = Math.cos(g.heading), fwdY = Math.sin(g.heading);
+    const sideX = -fwdY * g.avoidSide, sideY = fwdX * g.avoidSide; // consistent passing lane!
+
+    for (const other of geckos) {
+      if (other === g) continue;
+      const oSc = REF_SCALE * other.scaleMult;
+      for (let j = 0; j < SPINE_N; j += 2) {
+        const ox = other.spine[j][0], oy = other.spine[j][1];
+        const dx = headX - ox, dy = headY - oy;
+        const d = Math.hypot(dx, dy);
+        const safeR = (geckoHalfWidth(0.08) * sc + geckoHalfWidth(other.sArr[j]) * oSc) + (j < 15 ? 115 : 74) * sc;
+        if (d < safeR && d > 0.5) {
+          const w = smoothstep(safeR, safeR * 0.25, d);
+          // Blend radial push + consistent tangential passing curve so facing geckos NEVER deadlock!
+          avoidX += (dx / d + sideX * 0.55) * w;
+          avoidY += (dy / d + sideY * 0.55) * w;
+          const dotFwd = (-dx / d) * fwdX + (-dy / d) * fwdY;
+          if (dotFwd > 0.30) blockedStrength = Math.max(blockedStrength, w * dotFwd);
+        }
+      }
+    }
+
+    const avoidMag = Math.hypot(avoidX, avoidY);
+    if (avoidMag > 0.04) {
+      const avoidAng = Math.atan2(avoidY, avoidX);
+      const blend = smoothstep(0.04, 0.9, avoidMag) * 0.78;
+      desiredAng = desiredAng + angleDiff(avoidAng, desiredAng) * blend;
+      if (blockedStrength > 0.35) {
+        // Gently slow down & smoothly detour instead of shoving or snapping!
+        wantSpeed *= lerp(1.0, 0.38, smoothstep(0.35, 0.9, blockedStrength));
+        g.stuckTimer += dt;
+        if (g.stuckTimer > 1.8 && g.state === "patrol") {
+          g.stuckTimer = 0;
+          pickTerritorialWaypoint(g); // Calmly pick an open route!
+        }
+      }
+    } else {
+      g.stuckTimer = Math.max(0, g.stuckTimer - dt * 1.5);
+    }
+
+    // Progressive gentle cushion steer away from screen margins (starts smoothly early -> ZERO wall shock!)
+    const padX = Math.min(VW * 0.22, 165 * sc);
+    const padY = Math.min(VH * 0.22, 165 * sc);
+    let wallX = 0, wallY = 0;
+    if (headX < padX) wallX = smoothstep(padX, 32 * sc, headX);
+    else if (headX > VW - padX) wallX = -smoothstep(VW - padX, VW - 32 * sc, headX);
+    if (headY < padY) wallY = smoothstep(padY, 32 * sc, headY);
+    else if (headY > VH - padY) wallY = -smoothstep(VH - padY, VH - 32 * sc, headY);
+    const wallMag = Math.hypot(wallX, wallY);
+    if (wallMag > 0.02) {
+      const wallAng = Math.atan2(wallY, wallX);
+      desiredAng += angleDiff(wallAng, desiredAng) * clamp(wallMag * 0.85, 0, 0.92);
+    }
+
+    // Scale walking vigor smoothly by wakeBlend so Still -> Hunt is 100% uncut and graceful!
+    wantSpeed *= wakeEase;
+
+    // 6. CRITICALLY-DAMPED SMOOTH TURNING & VELOCITY INTEGRATION (ZERO ABRUPT JERKS!)
+    g.speed = lerp(g.speed, wantSpeed, 1 - Math.exp(-dt * 3.8));
+    const dAng = angleDiff(desiredAng, g.heading);
+    const omTurn = (g.speed > 18 * sc ? 4.4 : 3.4) * (0.45 + 0.55 * wakeEase);
+    const accTurn = omTurn * omTurn * dAng - 2 * 0.92 * omTurn * g.headingVel;
+    g.headingVel = clamp(g.headingVel + accTurn * dt, -2.9, 2.9);
+    g.heading += g.headingVel * dt;
+
+    // Smooth head glance yaw toward prey / cursor
+    const targetHeadYaw = clamp(angleDiff(lookAng, g.heading), -0.44, 0.44) * (0.25 + 0.75 * wakeEase);
+    const omH = 6.2;
+    g.headYawVel += (omH * omH * (targetHeadYaw - g.headYaw) - 2 * 0.88 * omH * g.headYawVel) * dt;
+    g.headYaw += g.headYawVel * dt;
+
+    // Smoothly melt scalloped white Andamento halo out during wake-up!
+    const targetHalo = g.id < 2 ? (1.0 - smoothstep(0.05, 0.55, g.wakeBlend)) : 0.0;
+    g.haloAlpha = lerp(g.haloAlpha, targetHalo, Math.min(1, dt * 4.0));
+
+    // 7. ADVANCE ARTICULATED SPINE WITH SILKY SINUSOIDAL S-WAVE LOCOMOTION
+    const stepDist = g.speed * dt;
+    if (stepDist > 0.01) {
+      g.walkPhase += (stepDist / (32 * sc)) * PI;
+      const swayLat = Math.sin(g.walkPhase) * 0.20;
+      const moveAng = g.heading + swayLat * 0.20;
+      g.spine[0][0] += Math.cos(moveAng) * stepDist;
+      g.spine[0][1] += Math.sin(moveAng) * stepDist;
+
+      for (let i = 1; i < SPINE_N; i++) {
+        const prev = g.spine[i - 1], cur = g.spine[i];
+        let ang = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
+        if (i >= 2) {
+          const pprev = g.spine[i - 2];
+          const prevAng = Math.atan2(prev[1] - pprev[1], prev[0] - pprev[0]);
+          const maxBend = i < 14 ? 0.22 : 0.28;
+          const bend = angleDiff(ang, prevAng);
+          if (Math.abs(bend) > maxBend) {
+            // Soft damped bend limit -> zero spine snaps!
+            const targetA = prevAng + Math.sign(bend) * maxBend;
+            ang += angleDiff(targetA, ang) * Math.min(1, dt * 16);
+          }
+        }
+        const s = g.sArr[i];
+        const waveAmp = s < 0.14 ? 0.0 : (s < 0.52 ? 0.042 : 0.095 * smoothstep(0.48, 0.95, s));
+        ang += Math.sin(g.walkPhase - s * 7.4) * waveAmp * clamp(g.speed / (100 * sc), 0, 1.15);
+        cur[0] = prev[0] + Math.cos(ang) * g.segLen;
+        cur[1] = prev[1] + Math.sin(ang) * g.segLen;
+      }
+    }
+
+    // 8. EXPRESSIVE LIVING TAIL SWAY & PREDATOR WIGGLE (scaled smoothly by wakeEase!)
+    g.tailWavePhase += dt * (2.5 + g.tailExcite * 3.4);
+    if (wakeEase > 0.05) {
+      const tailWiggleAmp = (0.04 + g.tailExcite * 0.12) * dt * 6.0 * wakeEase;
+      for (let i = 15; i < SPINE_N; i++) {
+        const s = g.sArr[i];
+        const prev = g.spine[i - 1], cur = g.spine[i];
+        let ang = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
+        const w = smoothstep(0.50, 1.0, s);
+        ang += Math.sin(g.tailWavePhase - s * 9.2) * tailWiggleAmp * w;
+        const pprev = g.spine[i - 2];
+        const prevAng = Math.atan2(prev[1] - pprev[1], prev[0] - pprev[0]);
+        const diff = angleDiff(ang, prevAng);
+        if (Math.abs(diff) > 0.30) {
+          ang -= (diff - Math.sign(diff) * 0.30) * Math.min(0.24, dt * 10);
+        }
+        cur[0] = prev[0] + Math.cos(ang) * g.segLen;
+        cur[1] = prev[1] + Math.sin(ang) * g.segLen;
+      }
+    }
+
+    // 9. AUTHENTIC CONTRALATERAL 4-LEGGED STEPPING GAIT (2-BONE IK!)
+    advanceLimbsSmooth(g, dt, sc, false);
+  }
+
+  // Soft time-stepped velocity-capped capsule separation (ZERO instant shocks, ZERO teleports, ZERO overlap!)
+  function resolveGeckoCollisions(dt) {
+    if (geckos.length < 2) return;
+    if (mode === "clone" && geckos.every(g => g.cloneSettled)) return;
+
+    // Snapshot pre-solver positions so we can guarantee an absolute smooth per-frame velocity cap on EVERY node!
+    const prevPos = geckos.map(g => g.spine.map(p => [p[0], p[1]]));
+
+    const radii = geckos.map((g) => {
+      const sc = REF_SCALE * g.scaleMult;
+      const arr = new Float32Array(SPINE_N);
+      for (let i = 0; i < SPINE_N; i++) {
+        const s = g.sArr[i];
+        const legMargin = (s > 0.12 && s < 0.48) ? 40 : (s <= 0.12 ? 32 : 18);
+        arr[i] = (geckoHalfWidth(s) + legMargin) * sc;
+      }
+      return arr;
+    });
+
+    const maxPushStep = 290 * REF_SCALE * dt;
+    const ITER = 4;
+    for (let it = 0; it < ITER; it++) {
+      for (let a = 0; a < geckos.length; a++) {
+        const gA = geckos[a], rA = radii[a];
+        if (gA.cloneSettled || (gA.settlingHome && gA.haloAlpha > 0.35)) continue;
+        for (let b = a + 1; b < geckos.length; b++) {
+          const gB = geckos[b], rB = radii[b];
+          if (gB.cloneSettled || (gB.settlingHome && gB.haloAlpha > 0.35)) continue;
+          for (let i = 0; i < SPINE_N; i++) {
+            const pA = gA.spine[i];
+            for (let j = 0; j < SPINE_N; j++) {
+              const pB = gB.spine[j];
+              const dx = pA[0] - pB[0], dy = pA[1] - pB[1];
+              const minD = rA[i] + rB[j];
+              const d2 = dx * dx + dy * dy;
+              if (d2 < minD * minD) {
+                const d = Math.sqrt(d2) || 0.001;
+                const rawPen = minD - d;
+                const push = Math.min(rawPen * 0.42, maxPushStep);
+                const nx = dx / d, ny = dy / d;
+                const wA = i >= 15 ? 0.65 : 0.45;
+                const wB = j >= 15 ? 0.65 : 0.45;
+                const wSum = wA + wB;
+                pA[0] += nx * push * (wA / wSum);
+                pA[1] += ny * push * (wA / wSum);
+                pB[0] -= nx * push * (wB / wSum);
+                pB[1] -= ny * push * (wB / wSum);
+              }
+            }
+          }
+        }
+      }
+
+      // Soft cushioned viewport containment + soft-damped exact-length spine preservation (ZERO lever-arm tail whip!)
+      for (let a = 0; a < geckos.length; a++) {
+        const g = geckos[a];
+        if (g.cloneSettled || g.settlingHome) continue;
+        const pad = 28 * REF_SCALE * g.scaleMult;
+        const wallRate = Math.min(1, dt * 7.5);
+        for (let i = 0; i < SPINE_N; i++) {
+          const p = g.spine[i];
+          if (p[0] < pad) p[0] = lerp(p[0], pad, wallRate);
+          else if (p[0] > VW - pad) p[0] = lerp(p[0], VW - pad, wallRate);
+          if (p[1] < pad) p[1] = lerp(p[1], pad, wallRate);
+          else if (p[1] > VH - pad) p[1] = lerp(p[1], VH - pad, wallRate);
+        }
+        for (let i = 1; i < SPINE_N; i++) {
+          const prev = g.spine[i - 1], cur = g.spine[i];
+          let ang = Math.atan2(cur[1] - prev[1], cur[0] - prev[0]);
+          if (i >= 2) {
+            const pprev = g.spine[i - 2];
+            const prevAng = Math.atan2(prev[1] - pprev[1], prev[0] - pprev[0]);
+            const maxBend = i < 14 ? 0.28 : 0.36;
+            const bend = angleDiff(ang, prevAng);
+            if (Math.abs(bend) > maxBend) {
+              // Soft damped un-kinking -> ZERO 77px lever-arm whip shocks!
+              ang -= (bend - Math.sign(bend) * maxBend) * Math.min(0.22, dt * 9);
+            }
+          }
+          cur[0] = prev[0] + Math.cos(ang) * g.segLen;
+          cur[1] = prev[1] + Math.sin(ang) * g.segLen;
+        }
+      }
+    }
+
+    // Final velocity-cap guarantee: clamp any residual solver delta smoothly so NO node EVER pops/shocks!
+    const maxNodeDelta = 260 * REF_SCALE * dt;
+    for (let a = 0; a < geckos.length; a++) {
+      const g = geckos[a];
+      if (g.cloneSettled || g.settlingHome) continue;
+      for (let i = 0; i < SPINE_N; i++) {
+        const dx = g.spine[i][0] - prevPos[a][i][0];
+        const dy = g.spine[i][1] - prevPos[a][i][1];
+        const d = Math.hypot(dx, dy);
+        if (d > maxNodeDelta) {
+          const s = maxNodeDelta / d;
+          g.spine[i][0] = prevPos[a][i][0] + dx * s;
+          g.spine[i][1] = prevPos[a][i][1] + dy * s;
+        }
+      }
+      // Keep exact bone segment distances intact after velocity cap
+      for (let i = 1; i < SPINE_N; i++) {
+        const prev = g.spine[i - 1], cur = g.spine[i];
+        const dx = cur[0] - prev[0], dy = cur[1] - prev[1];
+        const l = Math.hypot(dx, dy) || 1;
+        cur[0] = prev[0] + (dx / l) * g.segLen;
+        cur[1] = prev[1] + (dy / l) * g.segLen;
+      }
+    }
+
+    // Smooth foot clearance: trigger a natural lifted IK step clear instead of teleporting a planted foot!
+    for (let a = 0; a < geckos.length; a++) {
+      const g = geckos[a];
+      if (g.cloneSettled || g.settlingHome) continue;
+      const sc = REF_SCALE * g.scaleMult;
+      for (const lm of g.limbs) {
+        if (!lm.stepping) {
+          for (let b = 0; b < geckos.length; b++) {
+            if (b === a) continue;
+            const gB = geckos[b], rB = radii[b];
+            for (let j = 0; j < SPINE_N; j += 2) {
+              const dx = lm.footX - gB.spine[j][0], dy = lm.footY - gB.spine[j][1];
+              const minD = rB[j] + 10 * sc;
+              if (dx * dx + dy * dy < minD * minD) {
+                const d = Math.hypot(dx, dy) || 1;
+                lm.stepping = true;
+                lm.stepT = 0;
+                lm.stepStartX = lm.footX; lm.stepStartY = lm.footY;
+                lm.stepTargetX = gB.spine[j][0] + (dx / d) * (minD + 12 * sc);
+                lm.stepTargetY = gB.spine[j][1] + (dy / d) * (minD + 12 * sc);
+                lm.stepStartAng = lm.footAng;
+                lm.stepTargetAng = computeNaturalFootAngle(g, lm, false);
+                break;
+              }
+            }
+            if (lm.stepping) break;
+          }
+        }
+        updateLimbIK(g, lm, sc);
+      }
+    }
+  }
+
+  // =========================================================================
+  // 10. PICTURE-PERFECT OPUS VERMICULATUM GECKO RENDERER
+  //     Draws crisp sculpted white Andamento halo + cohesive mortar bed +
+  //     all 200+ crisp marble tesserae + glossy live eyes + elastic tongue!
+  // =========================================================================
+  function evalGeckoPoint(g, s, f, sc) {
+    // Cohesive skull yaw rotation for head tiles (s < 0.14)!
+    const neck = sampleSpineAt(g.spine, 0.14);
+    const sp = sampleSpineAt(g.spine, s);
+    const breathW = Math.exp(-Math.pow((s - 0.32) / 0.14, 2));
+    const gulpW = Math.exp(-Math.pow((s - 0.115) / 0.045, 2));
+    const expand = 1.0 + (g.breathVal - 0.5) * 0.065 * breathW + Math.sin(g.gulpT * PI * 3) * 0.10 * gulpW * g.gulpT;
+    const hw = geckoHalfWidth(s) * sc * expand;
+    let wx = sp.x + sp.nx * (f * hw);
+    let wy = sp.y + sp.ny * (f * hw);
+
+    if (s < 0.14 && Math.abs(g.headYaw) > 0.002) {
+      const w = smoothstep(0.14, 0.07, s);
+      const yaw = g.headYaw * w;
+      const c = Math.cos(yaw), sn = Math.sin(yaw);
+      const dx = wx - neck.x, dy = wy - neck.y;
+      wx = neck.x + dx * c - dy * sn;
+      wy = neck.y + dx * sn + dy * c;
+    }
+    return [wx, wy];
+  }
+
+  function drawGeckoHalo(ctx, g, sunX, sunY) {
+    if (g.haloAlpha < 0.02) return;
+    const sc = REF_SCALE * g.scaleMult;
+    const plan = g.plan;
+    ctx.save();
+    ctx.globalAlpha = g.haloAlpha;
+
+    // 0. Solid weathered limestone mortar cushion strictly underneath the Andamento halo
+    ctx.fillStyle = "#b7ab99";
+    for (let li = 0; li < 4; li++) {
+      const lm = g.limbs[li];
+      const wx = lm.wrist[0], wy = lm.wrist[1];
+      const baseA = lm.footAng;
+      const { outer } = plan.haloPaws[li];
+      // Organic polygonal outer cushion matching the hand-cut outer wedges (never a compass circle!)
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      for (const w of outer) {
+        const a0 = baseA + w.a0, a1 = baseA + w.a1, r1 = (w.r1 + 2.5) * sc;
+        ctx.lineTo(wx + Math.cos(a0) * r1, wy + Math.sin(a0) * r1);
+        ctx.lineTo(wx + Math.cos(a1) * r1, wy + Math.sin(a1) * r1);
+      }
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Solid mortar cushion beneath body/tail halo ribbon
+    const haloOuterL = [], haloOuterR = [];
+    for (let i = 0; i < SPINE_N; i++) {
+      const s = g.sArr[i];
+      const sp = sampleSpineAt(g.spine, s);
+      const hw = geckoHalfWidth(s) * sc;
+      const th = (30 * sc) * lerp(1.0, 0.72, smoothstep(0.55, 1.0, s));
+      haloOuterL.push([sp.x - sp.nx * (hw + th), sp.y - sp.ny * (hw + th)]);
+      haloOuterR.push([sp.x + sp.nx * (hw + th), sp.y + sp.ny * (hw + th)]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(haloOuterL[0][0], haloOuterL[0][1]);
+    for (let i = 1; i < SPINE_N; i++) ctx.lineTo(haloOuterL[i][0], haloOuterL[i][1]);
+    for (let i = SPINE_N - 1; i >= 0; i--) ctx.lineTo(haloOuterR[i][0], haloOuterR[i][1]);
+    ctx.closePath();
+    ctx.fill();
+
+    // Snout cushion
+    const snout = sampleSpineAt(g.spine, 0.018);
+    const snoutFwd = Math.atan2(-snout.ty, -snout.tx) + g.headYaw;
+    ctx.beginPath();
+    ctx.arc(snout.x, snout.y, 48 * sc, snoutFwd - 1.5, snoutFwd + 1.5);
+    ctx.lineTo(snout.x, snout.y);
+    ctx.closePath();
+    ctx.fill();
+
+    // 1. Hand-cut 2-ring scalloped paw collar (inner filler stones + chunky outer chiseled stones!)
+    for (let li = 0; li < 4; li++) {
+      const lm = g.limbs[li];
+      const wx = lm.wrist[0], wy = lm.wrist[1];
+      const baseA = lm.footAng;
+      const { inner, outer } = plan.haloPaws[li];
+      for (const w of inner) {
+        const a0 = baseA + w.a0 + 0.03, a1 = baseA + w.a1 - 0.03;
+        const r0 = w.r0 * sc, r1 = w.r1 * sc;
+        const pts = [
+          [wx + Math.cos(a0) * r0, wy + Math.sin(a0) * r0],
+          [wx + Math.cos(a0) * r1, wy + Math.sin(a0) * r1],
+          [wx + Math.cos(a1) * r1, wy + Math.sin(a1) * r1],
+          [wx + Math.cos(a1) * r0, wy + Math.sin(a1) * r0]
+        ];
+        paintTravertineStone(ctx, pts, w.rgb, w.uvx, w.uvy, baseA, w.seed, 0.01, 0);
+      }
+      for (const w of outer) {
+        const a0 = baseA + w.a0 + 0.025, a1 = baseA + w.a1 - 0.025;
+        const r0 = w.r0 * sc, r1 = w.r1 * sc;
+        const pts = [
+          [wx + Math.cos(a0) * r0, wy + Math.sin(a0) * r0],
+          [wx + Math.cos(a0) * r1, wy + Math.sin(a0) * r1],
+          [wx + Math.cos(a1) * r1, wy + Math.sin(a1) * r1],
+          [wx + Math.cos(a1) * r0, wy + Math.sin(a1) * r0]
+        ];
+        paintTravertineStone(ctx, pts, w.rgb, w.uvx, w.uvy, baseA + 0.5, w.seed, 0.02, 0);
+        // Hand-chiseled sculpted outer limestone seam!
+        ctx.strokeStyle = "rgba(102, 92, 78, 0.65)";
+        ctx.lineWidth = Math.max(1.4, 2.0 * sc);
+        ctx.beginPath(); ctx.moveTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); ctx.stroke();
+      }
+    }
+
+    // 2. Radiating travertine snout corona wedges + outer sculpted groove
+    for (const w of plan.haloSnout) {
+      const a0 = snoutFwd + w.a0 + 0.03, a1 = snoutFwd + w.a1 - 0.03;
+      const r0 = w.r0 * sc, r1 = w.r1 * sc;
+      const pts = [
+        [snout.x + Math.cos(a0) * r0, snout.y + Math.sin(a0) * r0],
+        [snout.x + Math.cos(a0) * r1, snout.y + Math.sin(a0) * r1],
+        [snout.x + Math.cos(a1) * r1, snout.y + Math.sin(a1) * r1],
+        [snout.x + Math.cos(a1) * r0, snout.y + Math.sin(a1) * r0]
+      ];
+      paintTravertineStone(ctx, pts, w.rgb, w.uvx, w.uvy, snoutFwd, w.seed, 0.02, 0);
+      ctx.strokeStyle = "rgba(104, 94, 78, 0.65)";
+      ctx.lineWidth = Math.max(1.4, 2.0 * sc);
+      ctx.beginPath(); ctx.moveTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); ctx.stroke();
+    }
+
+    // 3. Irregular hand-cut travertine Andamento border ribbon along head, torso & tapering tail!
+    for (const h of plan.haloBody) {
+      const hw0 = geckoHalfWidth(h.s0) * sc;
+      const hw1 = geckoHalfWidth(h.s1) * sc;
+      const sp0 = sampleSpineAt(g.spine, h.s0);
+      const sp1 = sampleSpineAt(g.spine, h.s1);
+      const gap = 3.0 * sc;
+      const th0 = h.thick0 * sc * lerp(1.0, 0.72, smoothstep(0.55, 1.0, h.s0));
+      const th1 = h.thick1 * sc * lerp(1.0, 0.72, smoothstep(0.55, 1.0, h.s1));
+      const d0a = h.side * (hw0 + gap), d0b = h.side * (hw0 + gap + th0);
+      const d1a = h.side * (hw1 + gap), d1b = h.side * (hw1 + gap + th1);
+      const pts = [
+        [sp0.x + sp0.nx * d0a, sp0.y + sp0.ny * d0a],
+        [sp0.x + sp0.nx * d0b, sp0.y + sp0.ny * d0b],
+        [sp1.x + sp1.nx * d1b, sp1.y + sp1.ny * d1b],
+        [sp1.x + sp1.nx * d1a, sp1.y + sp1.ny * d1a]
+      ];
+      paintTravertineStone(ctx, pts, h.rgb, h.uvx, h.uvy, h.uvRot, h.seed, 0.02, 0);
+      // Deep sculpted outer limestone contour seam matching photo!
+      ctx.strokeStyle = "rgba(102, 92, 78, 0.65)";
+      ctx.lineWidth = Math.max(1.4, 2.0 * sc);
+      ctx.beginPath();
+      ctx.moveTo(pts[1][0], pts[1][1]);
+      ctx.lineTo(pts[2][0], pts[2][1]);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  function drawGeckoTongue(ctx, g) {
+    const tg = g.tongue;
+    if (!tg.active || tg.t <= 0 || tg.t >= 1) return;
+    const sc = REF_SCALE * g.scaleMult;
+    const [sx, sy] = evalGeckoPoint(g, 0.002, 0, sc);
+
+    let ext;
+    if (tg.isTaste) {
+      ext = tg.t < 0.35 ? smoothstep(0, 0.35, tg.t) : (tg.t < 0.65 ? 1.0 : 1.0 - smoothstep(0.65, 1.0, tg.t));
+    } else {
+      // Lightning ballistic whip out (0..0.34), sticky latch pause (0.34..0.44), elastic reel-in (0.44..1.0)!
+      ext = tg.t < 0.34 ? smoothstep(0, 0.34, tg.t) : (tg.t < 0.44 ? 1.0 : 1.0 - smoothstep(0.44, 1.0, tg.t));
+    }
+    if (ext < 0.04) return;
+
+    const tipX = lerp(sx, tg.tx, ext);
+    const tipY = lerp(sy, tg.ty, ext);
+    const dx = tipX - sx, dy = tipY - sy;
+    const len = Math.hypot(dx, dy) || 1;
+    const fx = dx / len, fy = dy / len;
+    const nx = -fy, ny = fx;
+    const wiggle = tg.isTaste ? Math.sin(tg.t * PI * 7) * 2.5 * sc : Math.sin(tg.t * PI * 3) * 2.0 * sc * (1 - ext);
+    const midX = (sx + tipX) * 0.5 + nx * wiggle;
+    const midY = (sy + tipY) * 0.5 + ny * wiggle;
+
+    ctx.save();
+    ctx.lineCap = "round";
+    // Cast shadow beneath tongue
+    ctx.strokeStyle = "rgba(42, 32, 24, 0.28)";
+    ctx.lineWidth = (tg.isTaste ? 2.2 : 4.2) * sc;
+    ctx.beginPath();
+    ctx.moveTo(sx + 2, sy + 3);
+    ctx.quadraticCurveTo(midX + 2, midY + 3, tipX + 2, tipY + 3);
+    ctx.stroke();
+
+    // Glossy coral-terracotta elastic gecko tongue!
+    const tGrad = ctx.createLinearGradient(sx, sy, tipX, tipY);
+    tGrad.addColorStop(0, "#9e3b2e");
+    tGrad.addColorStop(0.7, "#c95344");
+    tGrad.addColorStop(1, "#e26e5c");
+    ctx.strokeStyle = tGrad;
+    ctx.lineWidth = (tg.isTaste ? 2.0 : 3.8) * sc;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+    ctx.stroke();
+
+    // Specular wet sheen hairline along tongue
+    ctx.strokeStyle = "rgba(255, 224, 212, 0.55)";
+    ctx.lineWidth = 1.0 * sc;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(midX - ny * 0.8, midY + nx * 0.8, tipX, tipY);
+    ctx.stroke();
+
+    if (tg.isTaste) {
+      // Delicate forked tip
+      const fl = 4.5 * sc * ext;
+      ctx.strokeStyle = "#c95344"; ctx.lineWidth = 1.3 * sc;
+      ctx.beginPath();
+      ctx.moveTo(tipX, tipY); ctx.lineTo(tipX + (fx * 0.7 + nx * 0.7) * fl, tipY + (fy * 0.7 + ny * 0.7) * fl);
+      ctx.moveTo(tipX, tipY); ctx.lineTo(tipX + (fx * 0.7 - nx * 0.7) * fl, tipY + (fy * 0.7 - ny * 0.7) * fl);
+      ctx.stroke();
+    } else {
+      // Plump glistening sticky pad tip!
+      ctx.fillStyle = "#dc6654";
+      ctx.beginPath();
+      ctx.arc(tipX, tipY, 4.4 * sc * ext, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255, 238, 228, 0.72)";
+      ctx.beginPath();
+      ctx.arc(tipX - 1.2 * sc, tipY - 1.2 * sc, 1.6 * sc * ext, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGecko(ctx, g, sunX, sunY, t) {
+    const sc = REF_SCALE * g.scaleMult;
+    const plan = g.plan;
+    const dapple = sunEnabled ? (1.0 + Math.sin(g.spine[6][0] * 0.008 - t * 0.25) * 0.07) : 1.0;
+
+    // 0. Draw scalloped white marble Andamento halo when resting / in Yin-Yang Clone mode!
+    drawGeckoHalo(ctx, g, sunX, sunY);
+
+    // 1. Draw living gecko shadow + warm pale-limestone intra-lizard grout silhouette underneath!
+    //    (Gives realistic 3D lift shadow when walking AND crisp bright ~1.5px Roman mortar lines between dark stones!)
+    const walkElevation = (1 - g.haloAlpha) * 3.8 * sc;
+    ctx.save();
+    // Build smooth continuous body polygon
+    const leftEdge = [], rightEdge = [];
+    for (let i = 0; i < SPINE_N; i++) {
+      const s = g.sArr[i];
+      leftEdge.push(evalGeckoPoint(g, s, -1.02, sc));
+      rightEdge.push(evalGeckoPoint(g, s,  1.02, sc));
+    }
+
+    // Soft cast shadow onto the full-screen travertine floor!
+    const shDx = -sunX * (2.2 * sc + walkElevation * 1.15);
+    const shDy = -sunY * (2.2 * sc + walkElevation * 1.15);
+    ctx.beginPath();
+    ctx.moveTo(leftEdge[0][0] + shDx, leftEdge[0][1] + shDy);
+    for (let i = 1; i < SPINE_N; i++) ctx.lineTo(leftEdge[i][0] + shDx, leftEdge[i][1] + shDy);
+    for (let i = SPINE_N - 1; i >= 0; i--) ctx.lineTo(rightEdge[i][0] + shDx, rightEdge[i][1] + shDy);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(34, 28, 20, ${(0.22 + (1 - g.haloAlpha) * 0.16).toFixed(2)})`;
+    ctx.fill();
+
+    // Crisp bright warm-ivory mortar bed strictly inside the gecko silhouette!
+    ctx.beginPath();
+    ctx.moveTo(leftEdge[0][0], leftEdge[0][1]);
+    for (let i = 1; i < SPINE_N; i++) ctx.lineTo(leftEdge[i][0], leftEdge[i][1]);
+    for (let i = SPINE_N - 1; i >= 0; i--) ctx.lineTo(rightEdge[i][0], rightEdge[i][1]);
+    ctx.closePath();
+    ctx.fillStyle = "#d5cdbf";
+    ctx.fill();
+    ctx.restore();
+
+    // 2. Draw elastic sticky tongue (emerges cleanly from snout tip!)
+    drawGeckoTongue(ctx, g);
+
+    // 3. Draw ALL 4 ARTICULATED LIMBS & 16 SPLAYED BURNT-TERRACOTTA TOES!
+    for (let li = 0; li < 4; li++) {
+      const lm = g.limbs[li];
+      const lp = lm.plan;
+      const liftPx = lm.lift * 5.2 * sc;
+
+      // Cast foot/leg shadow onto marble floor (detaches smoothly during step lift!)
+      ctx.save();
+      ctx.strokeStyle = `rgba(36, 30, 22, ${(0.22 + lm.lift * 0.14).toFixed(2)})`;
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.lineWidth = (lp.isRear ? 24 : 18) * sc;
+      ctx.beginPath();
+      ctx.moveTo(lm.shoulder[0] + shDx * 0.7, lm.shoulder[1] + shDy * 0.7);
+      ctx.lineTo(lm.elbow[0] + shDx * 0.9 - sunX * liftPx * 0.7, lm.elbow[1] + shDy * 0.9 - sunY * liftPx * 0.7);
+      ctx.lineTo(lm.wrist[0] + shDx - sunX * liftPx * 1.4, lm.wrist[1] + shDy - sunY * liftPx * 1.4);
+      ctx.stroke();
+
+      // Pale ivory mortar under limb
+      ctx.strokeStyle = "#d4ccbe";
+      ctx.lineWidth = (lp.isRear ? 22 : 16) * sc;
+      ctx.beginPath();
+      ctx.moveTo(lm.shoulder[0], lm.shoulder[1]);
+      ctx.lineTo(lm.elbow[0], lm.elbow[1] - liftPx * 0.45);
+      ctx.lineTo(lm.wrist[0], lm.wrist[1] - liftPx);
+      ctx.stroke();
+      ctx.restore();
+
+      // Helper to project bone-local (u, v) to world coords
+      const drawBoneTiles = (tiles, ax, ay, bx, by, ang, liftA, liftB) => {
+        const len = Math.hypot(bx - ax, by - ay);
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const nx = -sa, ny = ca;
+        for (const t of tiles) {
+          const d0 = t.u0 * len, d1 = t.u1 * len;
+          const v0 = t.v0 * sc, v1 = t.v1 * sc;
+          const l0 = lerp(liftA, liftB, t.u0), l1 = lerp(liftA, liftB, t.u1);
+          const pts = [
+            [ax + ca * d0 + nx * v0, ay + sa * d0 + ny * v0 - l0],
+            [ax + ca * d1 + nx * v0, ay + sa * d1 + ny * v0 - l1],
+            [ax + ca * d1 + nx * v1, ay + sa * d1 + ny * v1 - l1],
+            [ax + ca * d0 + nx * v1, ay + sa * d0 + ny * v1 - l0]
+          ];
+          drawTesseraPoly(ctx, pts, t.rgb, t.mat, t.seed, sunX, sunY, (dapple - 1) + lm.lift * 0.14, g.petGlow * 0.3);
+        }
+      };
+
+      drawBoneTiles(lp.upperTiles, lm.shoulder[0], lm.shoulder[1], lm.elbow[0], lm.elbow[1], lm.upperAng, 0, liftPx * 0.45);
+      drawBoneTiles(lp.lowerTiles, lm.elbow[0], lm.elbow[1], lm.wrist[0], lm.wrist[1], lm.lowerAng, liftPx * 0.45, liftPx);
+
+      // Solid hand-cut knee/elbow joint capstone tessera -> eliminates V-shaped hinge breaks when leg bends!
+      const exJ = lm.elbow[0], eyJ = lm.elbow[1] - liftPx * 0.45;
+      const jointR = (lp.isRear ? 13.5 : 10.5) * sc;
+      const midAng = lm.upperAng + angleDiff(lm.lowerAng, lm.upperAng) * 0.5;
+      const jPts = [];
+      for (let k = 0; k < 5; k++) {
+        const a = midAng + (k / 5) * TAU + 0.3;
+        jPts.push([exJ + Math.cos(a) * jointR, eyJ + Math.sin(a) * jointR]);
+      }
+      drawTesseraPoly(ctx, jPts, lp.kneeRgb, lp.dark ? "obsidian" : "olive", lp.kneeSeed, sunX, sunY, (dapple - 1) + lm.lift * 0.12, g.petGlow * 0.3);
+
+      // Solid wrist/ankle palm tessera smoothly joining forearm/shin to the 4 splayed toes!
+      const wx = lm.wrist[0], wy = lm.wrist[1] - liftPx;
+      const palmR = (lp.isRear ? 11.5 : 9.8) * sc;
+      const wPts = [];
+      for (let k = 0; k < 5; k++) {
+        const a = lm.footAng + (k / 5) * TAU;
+        wPts.push([wx + Math.cos(a) * palmR, wy + Math.sin(a) * palmR]);
+      }
+      drawTesseraPoly(ctx, wPts, lp.wristRgb, lp.dark ? "obsidian" : "olive", lp.wristSeed, sunX, sunY, (dapple - 1) + lm.lift * 0.14, g.petGlow * 0.3);
+
+      // 4 Splayed Burnt-Terracotta Adhesive Toe-Pad Stones oriented cleanly by anatomical lm.footAng!
+      for (const toe of lp.toeTiles) {
+        const fan = (toe.ti - 1.5) * lm.toeSplay;
+        const ang = lm.footAng + toe.relAng + fan;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const nx = -sa, ny = ca;
+        const tLen = toe.len * sc;
+
+        // Cast toe shadow
+        ctx.fillStyle = "rgba(38, 30, 22, 0.22)";
+        ctx.beginPath();
+        ctx.ellipse(
+          wx + ca * tLen * 0.65 - sunX * (2 + liftPx),
+          wy + liftPx + sa * tLen * 0.65 - sunY * (2 + liftPx),
+          tLen * 0.44, 5.2 * sc, ang, 0, TAU
+        );
+        ctx.fill();
+
+        // Crisp dark-olive knuckle connector stone
+        const kPts = [
+          [wx + ca * (4 * sc) - nx * (3.2 * sc), wy + sa * (4 * sc) - ny * (3.2 * sc)],
+          [wx + ca * (14 * sc) - nx * (2.6 * sc), wy + sa * (14 * sc) - ny * (2.6 * sc)],
+          [wx + ca * (14 * sc) + nx * (2.6 * sc), wy + sa * (14 * sc) + ny * (2.6 * sc)],
+          [wx + ca * (4 * sc) + nx * (3.2 * sc), wy + sa * (4 * sc) + ny * (3.2 * sc)]
+        ];
+        drawTesseraPoly(ctx, kPts, toe.baseRgb, lp.dark ? "obsidian" : "olive", toe.seed + 1, sunX, sunY, dapple - 1, 0);
+
+        // Iconic plump teardrop/club Burnt-Terracotta Toe Pad Tessera!
+        const rBase = 13.5 * sc, rMid = tLen * 0.72, rTip = tLen;
+        const pPts = [
+          [wx + ca * rBase - nx * (2.6 * sc), wy + sa * rBase - ny * (2.6 * sc)],
+          [wx + ca * rMid  - nx * (6.2 * sc), wy + sa * rMid  - ny * (6.2 * sc)],
+          [wx + ca * rTip  - nx * (3.4 * sc), wy + sa * rTip  - ny * (3.4 * sc)],
+          [wx + ca * (rTip + 2.2 * sc),       wy + sa * (rTip + 2.2 * sc)],
+          [wx + ca * rTip  + nx * (3.4 * sc), wy + sa * rTip  + ny * (3.4 * sc)],
+          [wx + ca * rMid  + nx * (6.2 * sc), wy + sa * rMid  + ny * (6.2 * sc)],
+          [wx + ca * rBase + nx * (2.6 * sc), wy + sa * rBase + ny * (2.6 * sc)]
+        ];
+        drawTesseraPoly(ctx, pPts, toe.padRgb, "terra", toe.seed, sunX, sunY, (dapple - 1) + 0.08 + lm.lift * 0.14, g.petGlow * 0.65);
+      }
+    }
+
+    // 4. Draw ALL Crisp Body, Head & Tapering Tail Stone Courses (ZERO missing tiles!)
+    for (const tile of plan.bodyTiles) {
+      let pts;
+      if (tile.type === "tri") {
+        pts = tile.pts.map(([s, f]) => evalGeckoPoint(g, s, f, sc));
+      } else {
+        const [j0, j1, jf0, jf1] = tile.j;
+        pts = [
+          evalGeckoPoint(g, tile.s0 + j0, tile.f0 + jf0, sc),
+          evalGeckoPoint(g, tile.s1 + j1, tile.f0 - jf1, sc),
+          evalGeckoPoint(g, tile.s1 - j0, tile.f1 + jf1, sc),
+          evalGeckoPoint(g, tile.s0 - j1, tile.f1 - jf0, sc)
+        ];
+      }
+      // Subtle 3D cylindrical dorsal shading across width f (-1 lit outer arch -> +1 deep inner belly)
+      const fMid = tile.type === "tri" ? 0 : (tile.f0 + tile.f1) * 0.5;
+      const domeShade = -fMid * 0.18 + (dapple - 1.0);
+      drawTesseraPoly(ctx, pts, tile.rgb, tile.mat, tile.seed, sunX, sunY, domeShade, g.petGlow * 0.25);
+    }
+
+    // 5. Draw 11 Vivid Burnt-Terracotta Dorsal Spots (clean dark grout collar + warm jasper polish!)
+    for (const sp of plan.spotTiles) {
+      const pts = sp.pts.map(([s, f]) => evalGeckoPoint(g, s, f, sc));
+      // Subtle crisp pale grout collar around each inlaid terracotta pebble
+      ctx.beginPath();
+      ctx.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.closePath();
+      ctx.strokeStyle = "#cbc2b2";
+      ctx.lineWidth = Math.max(1.2, 2.2 * sc);
+      ctx.stroke();
+      drawTesseraPoly(ctx, pts, sp.rgb, "terra", sp.seed, sunX, sunY, (dapple - 1) + 0.14, g.petGlow * 0.95);
+    }
+
+    // 6. Draw 3 Crisp Terracotta Snout Accent Wedges (center forehead triangle + 2 flanking slivers!)
+    for (const ac of plan.snoutAccents) {
+      const pts = ac.pts.map(([s, f]) => evalGeckoPoint(g, s, f, sc));
+      drawTesseraPoly(ctx, pts, ac.rgb, "terra", ac.seed, sunX, sunY, (dapple - 1) + 0.12, g.petGlow * 0.5);
+    }
+
+    // 7. Draw 2 Crisp Jet-Black Snout Tip Nostrils
+    for (const nt of plan.nostrilTiles) {
+      const [nx, ny] = evalGeckoPoint(g, nt.s, nt.f, sc);
+      ctx.fillStyle = "#101410";
+      ctx.beginPath();
+      ctx.ellipse(nx, ny, 3.6 * sc, 2.5 * sc, g.heading + g.headYaw, 0, TAU);
+      ctx.fill();
+    }
+
+    // 8. Draw 2 Glossy Living Obsidian Almond Eyes (live tracking catchlight + smooth gecko blink!)
+    const headAng = g.heading + g.headYaw;
+    for (const ey of plan.eyeTiles) {
+      const [ex, eyY] = evalGeckoPoint(g, ey.s, ey.f, sc);
+      const rx = 10.0 * sc, ry = 5.2 * sc;
+      ctx.save();
+      ctx.translate(ex, eyY);
+      ctx.rotate(headAng);
+
+      // Subtle pale mortar eye-ring
+      ctx.fillStyle = "#d2cab9";
+      ctx.beginPath(); ctx.ellipse(0, 0, rx + 1.3 * sc, ry + 1.3 * sc, 0, 0, TAU); ctx.fill();
+
+      // Deep glossy obsidian almond eye
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.clip();
+      const eg = ctx.createRadialGradient(-rx * 0.2, -ry * 0.25, 0.5, 0, 0, rx * 1.1);
+      eg.addColorStop(0, "#242c24");
+      eg.addColorStop(0.5, "#0d110e");
+      eg.addColorStop(1, "#050705");
+      ctx.fillStyle = eg;
+      ctx.fillRect(-rx - 2, -ry - 2, rx * 2 + 4, ry * 2 + 4);
+
+      // Live tracking corneal glint (shifts toward cursor or prey!)
+      let gx = 0, gy = 0;
+      const targetPt = (PTR.active && mode !== "clone")
+        ? [PTR.x, PTR.y]
+        : (g.prey && !g.prey.dead ? [g.prey.x, g.prey.y] : null);
+      if (targetPt) {
+        const toA = Math.atan2(targetPt[1] - eyY, targetPt[0] - ex) - headAng;
+        gx = Math.cos(toA) * 2.2 * sc;
+        gy = Math.sin(toA) * 1.4 * sc;
+      }
+      ctx.fillStyle = "rgba(255, 253, 240, 0.52)";
+      ctx.beginPath();
+      ctx.arc(-rx * 0.25 + gx * 0.5, -ry * 0.24 + gy * 0.5, 1.35 * sc, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "rgba(218, 210, 188, 0.22)";
+      ctx.beginPath();
+      ctx.arc(rx * 0.24, ry * 0.24, 0.85 * sc, 0, TAU);
+      ctx.fill();
+
+      // Authentic olive-stone gecko eyelid blink sweep!
+      if (g.blink > 0.01) {
+        const lidH = g.blink * (ry * 2.1);
+        ctx.fillStyle = "#5b6742";
+        ctx.fillRect(-rx - 2, -ry - 1, rx * 2 + 4, lidH);
+        ctx.fillStyle = "rgba(18, 24, 15, 0.65)";
+        ctx.fillRect(-rx - 2, -ry - 1 + lidH - 1.2 * sc, rx * 2 + 4, 1.4 * sc);
+      }
+      ctx.restore();
+      ctx.restore();
+    }
+  }
+
+  // =========================================================================
+  // 11. LIVE FULL-SCREEN FLOOR PHYSICS & MAIN 60 FPS RENDER LOOP
+  // =========================================================================
+  function applyFloorBrush(dt, t) {
+    if (!PTR.active || mode === "clone") return;
+    const pSpd = Math.hypot(PTR.vx, PTR.vy);
+    const R = PTR.down ? 74 : 56;
+    const pan = clamp((PTR.x / VW) * 2 - 1, -1, 1);
+
+    // Fast swipe across floor -> airy limestone whoosh + sparkle cascade + ripple!
+    if (pSpd > 680 && t - PTR.lastSwipeT > 0.22) {
+      PTR.lastSwipeT = t;
+      SND.whoosh(0.42, 0.09, 2500, 560, pan);
+      SND.energy = Math.min(1, SND.energy + 0.35);
+      spawnRipple(PTR.x, PTR.y, 1.15, 210, 42);
+      spawnSparkles(PTR.x, PTR.y, 12, PTR.vx * 0.25, PTR.vy * 0.25, true);
+    }
+
+    for (let i = 0; i < floorTiles.length; i++) {
+      const ft = floorTiles[i];
+      const dx = ft.cx - PTR.x, dy = ft.cy - PTR.y;
+      const d2 = dx * dx + dy * dy;
+      if (d2 > R * R) continue;
+      const d = Math.sqrt(d2);
+      const f = Math.pow(1 - d / R, 1.5);
+      // Push & tilt marble tile smoothly under cursor brush!
+      ft.vz += f * (PTR.down ? 16 : 9) * dt * 12;
+      ft.vtx += (dx / (d + 8) * 1.4 + PTR.vx * 0.004) * f * dt * 22;
+      ft.vty += (dy / (d + 8) * 1.4 + PTR.vy * 0.004) * f * dt * 22;
+      ft.glow = Math.max(ft.glow, clamp(f * (0.45 + pSpd / 1400), 0, 1.0));
+
+      // Musical stone-marimba chime when brushing across fresh tiles (just like flowers.html!)
+      if (t - ft.lastChime > 0.45 && (pSpd > 95 || PTR.down) && d < R * 0.55) {
+        ft.lastChime = t;
+        const frac = clamp(1 - ft.cy / VH, 0, 1) * 0.7 + (ft.cx / VW) * 0.3;
+        SND.stoneChime(SND.scaleNote(frac), clamp(0.032 + pSpd / 18000, 0.03, 0.095), pan);
+        SND.energy = Math.min(1, SND.energy + 0.08);
+        if (Math.random() < 0.45) spawnSparkles(ft.cx, ft.cy, 2, PTR.vx * 0.15, PTR.vy * 0.15, true);
+      }
+    }
+  }
+
+  let ambientPulseTimer = 3.2;
+
+  function stepAll(dt, t) {
+    SND.update(dt);
+
+    // Decay pointer velocity smoothly when mouse stops
+    const pk = Math.exp(-dt * 12);
+    PTR.vx *= pk; PTR.vy *= pk;
+    if (PTR.down && !PTR.holding && performance.now() - PTR.downT > 230) {
+      PTR.holding = true;
+    }
+
+    // Periodic serene twin-spiral courtyard wave pulse
+    if (mode !== "clone") {
+      ambientPulseTimer -= dt;
+      if (ambientPulseTimer <= 0) {
+        const useA = Math.sin(t * 1.3) >= 0;
+        const [rx, ry] = refToScreen(useA ? 342 : 394, useA ? 332 : 678);
+        spawnRipple(rx, ry, 0.68, 155, 48);
+        ambientPulseTimer = 4.8 + Math.random() * 3.0;
+      }
+    }
+
+    // Update circular ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.age += dt;
+      rp.r += rp.speed * dt;
+      if (rp.age > rp.maxAge) ripples.splice(i, 1);
+    }
+
+    // Update cursor brush forces & floor tile damped springs
+    applyFloorBrush(dt, t);
+    const spK = 52, spC = 7.2;
+    for (let i = 0; i < floorTiles.length; i++) {
+      const ft = floorTiles[i];
+      if (ft.glow > 0.002 || Math.abs(ft.z) > 0.01 || Math.abs(ft.vz) > 0.01) {
+        ft.vz += (-spK * ft.z - spC * ft.vz) * dt;
+        ft.z += ft.vz * dt;
+        ft.vtx += (-spK * ft.tx - spC * ft.vtx) * dt;
+        ft.vty += (-spK * ft.ty - spC * ft.vty) * dt;
+        ft.tx += ft.vtx * dt;
+        ft.ty += ft.vty * dt;
+        ft.glow *= Math.exp(-dt * 2.6);
+      }
+    }
+
+    // Update live courtyard insects
+    updateInsects(dt, t);
+
+    // Update all living geckos + enforce smooth velocity-capped zero-overlap separation!
+    for (const g of geckos) updateGecko(g, dt, t);
+    resolveGeckoCollisions(dt);
+
+    // Update sparkle motes
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) { sparkles.splice(i, 1); continue; }
+      sp.vx *= Math.exp(-dt * 2.2);
+      sp.vy = sp.vy * Math.exp(-dt * 2.2) - 10 * dt;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+    }
+
+    // Emit gentle golden Firefly Lure sparkles when holding on stone!
+    if (PTR.holding && !PTR.pettingGecko && Math.random() < dt * 22) {
+      spawnSparkles(PTR.x, PTR.y, 1, (Math.random() - 0.5) * 30, -15, true);
+    }
+  }
+
+  function renderAll(t) {
+    // Live Mediterranean drifting sun direction
+    const sunDrift = (sunEnabled && mode !== "clone") ? 0.20 * Math.sin(t * 0.30) : 0;
+    const sunAz = -2.35 + sunDrift;
+    const sunElev = 0.86;
+    const sunX = Math.cos(sunAz) * Math.cos(sunElev);
+    const sunY = Math.sin(sunAz) * Math.cos(sunElev);
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1.0;
+
+    // 1. Crisp pre-baked full-screen travertine marble floor (0.1ms blit!)
+    ctx.drawImage(bgStaticCanvas, 0, 0, VW, VH);
+
+    // 2. Continuously Alive Full-Screen Travertine Stone-Tide, Ripples & Brush Glow!
+    //    (In Clone mode, floor stays serenely still except soft ripples where you drop bugs!)
+    const showAmbientWave = mode !== "clone";
+    if (showAmbientWave || ripples.length > 0) {
+      for (let i = 0; i < floorTiles.length; i++) {
+        const ft = floorTiles[i];
+        let waveZ = 0, waveSlope = 0;
+        if (showAmbientWave) {
+          const w1 = Math.sin(ft.cx * 0.0095 + ft.cy * 0.0068 - t * 1.15);
+          const w2 = Math.cos(ft.cx * 0.0062 - ft.cy * 0.0105 - t * 0.78);
+          waveZ = (w1 * 0.65 + w2 * 0.45) * 0.62;
+          waveSlope = (Math.cos(ft.cx * 0.0095 + ft.cy * 0.0068 - t * 1.15) * 0.48) * 0.65;
+        }
+
+        // Add expanding circular stone ripples!
+        for (let r = 0; r < ripples.length; r++) {
+          const rp = ripples[r];
+          const dx = ft.cx - rp.x, dy = ft.cy - rp.y;
+          const dist = Math.hypot(dx, dy);
+          const diff = dist - rp.r;
+          if (Math.abs(diff) > rp.width * 2.4) continue;
+          const env = Math.exp(-(diff * diff) / (2 * rp.width * rp.width)) * Math.exp(-rp.age * 0.95) * rp.amp;
+          if (env > 0.01) {
+            waveZ += Math.cos(diff * 0.11) * env * 2.1;
+            waveSlope += -Math.sin(diff * 0.11) * env * 1.25;
+          }
+        }
+
+        const totalZ = waveZ + ft.z * 0.55;
+        const totalGlow = ft.glow;
+        const energy = Math.abs(totalZ) + Math.abs(waveSlope) * 0.7 + totalGlow * 1.8;
+
+        // Only dynamically redraw tiles with visible relief/ripple/glow (60 FPS locked at 4K!)
+        if (energy > 0.36) {
+          const ox = ft.tx * 2.8 + waveSlope * 0.85;
+          const oy = ft.ty * 2.8 - totalZ * 0.55;
+          const sc = 1.0 + clamp(totalZ * 0.012, -0.02, 0.045);
+
+          // Dynamic raised stone drop shadow (supports both 4- and 5-sided chipped tiles!)
+          if (totalZ > 0.25 || totalGlow > 0.15) {
+            const shOff = clamp(0.8 + totalZ * 0.75, 0.6, 3.6);
+            ctx.fillStyle = `rgba(68, 56, 42, ${clamp(0.14 + totalZ * 0.08 + totalGlow * 0.12, 0.06, 0.36).toFixed(2)})`;
+            ctx.beginPath();
+            for (let k = 0; k < ft.localPts.length; k++) {
+              const px = ft.cx + ox + ft.localPts[k][0] * sc - sunX * shOff;
+              const py = ft.cy + oy + ft.localPts[k][1] * sc - sunY * shOff;
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          // Dynamic tilted sunlit marble face (real locked travertine veining!)
+          const pts = ft.localPts.map(p => [ft.cx + ox + p[0] * sc, ft.cy + oy + p[1] * sc]);
+          const shade = clamp(waveSlope * 0.35 + totalZ * 0.14, -0.35, 0.45);
+          paintTravertineStone(ctx, pts, ft.rgb, ft.uvx, ft.uvy, ft.uvRot, ft.seed, shade, totalGlow * 0.85);
+        }
+      }
+    }
+
+    // 3. Draw all living courtyard insects (beetles, sun-moths, golden hoverflies!)
+    for (const b of insects) {
+      if (!b.dead) drawInsect(ctx, b, sunX, sunY);
+    }
+
+    // 4. Draw all living Mosaic Geckos (crisp picture-perfect Opus Vermiculatum!)
+    for (const g of geckos) {
+      drawGecko(ctx, g, sunX, sunY, t);
+    }
+
+    // 5. Glowing Golden Firefly Lure when user Clicks & Holds on stone!
+    if (PTR.holding && !PTR.pettingGecko && mode !== "clone") {
+      const pulse = 0.8 + 0.2 * Math.sin(t * 9.0);
+      const lg = ctx.createRadialGradient(PTR.x, PTR.y, 1, PTR.x, PTR.y, 34 * pulse);
+      lg.addColorStop(0, "rgba(255, 250, 210, 0.96)");
+      lg.addColorStop(0.28, "rgba(255, 214, 108, 0.58)");
+      lg.addColorStop(0.65, "rgba(225, 140, 56, 0.18)");
+      lg.addColorStop(1, "rgba(225, 140, 56, 0)");
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(PTR.x, PTR.y, 34 * pulse, 0, TAU); ctx.fill();
+
+      // Tiny shimmering wings on the lure firefly
+      ctx.fillStyle = "rgba(255, 254, 240, 0.9)";
+      const wf = Math.abs(Math.sin(t * 42));
+      ctx.beginPath();
+      ctx.ellipse(PTR.x - 5, PTR.y - 3, 5.5, 2.2 * wf, -0.4, 0, TAU);
+      ctx.ellipse(PTR.x + 5, PTR.y - 3, 5.5, 2.2 * wf,  0.4, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = "#fff9dc";
+      ctx.beginPath(); ctx.arc(PTR.x, PTR.y, 3.4, 0, TAU); ctx.fill();
+    }
+
+    // 6. Floating Golden Marble-Dust & Sunbeam Sparkles!
+    for (let i = 0; i < sparkles.length; i++) {
+      const sp = sparkles[i];
+      const frac = sp.life / sp.maxLife;
+      const a = Math.sin(frac * PI) * 0.85;
+      if (a < 0.02) continue;
+      const [r, g, b] = sp.rgb;
+      const gr = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, sp.rad * 2.5);
+      gr.addColorStop(0, `rgba(${r},${g},${b},${a.toFixed(2)})`);
+      gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.fillStyle = gr;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.rad * 2.5, 0, TAU); ctx.fill();
+    }
+
+    // 7. Drifting Mediterranean Olive-Canopy Dappled Sunlight!
+    if (sunEnabled && mode !== "clone") {
+      const sOff = Math.sin(t * 0.26) * Math.min(VW, VH) * 0.18;
+      const gSun = ctx.createLinearGradient(sOff, 0, VW * 0.92 + sOff, VH * 0.88);
+      gSun.addColorStop(0.00, "rgba(255, 244, 210, 0.085)");
+      gSun.addColorStop(0.28, "rgba(255, 240, 200, 0.015)");
+      gSun.addColorStop(0.52, "rgba(44, 38, 30, 0.052)");
+      gSun.addColorStop(0.75, "rgba(255, 244, 214, 0.068)");
+      gSun.addColorStop(1.00, "rgba(38, 32, 26, 0.065)");
+      ctx.fillStyle = gSun;
+      ctx.fillRect(0, 0, VW, VH);
+    }
+  }
+
+  // =========================================================================
+  // 12. POINTER, GESTURE, AUDIO AUTO-UNLOCK & CONTROL DOCK WIRING
+  // =========================================================================
+  let firstGesture = true;
+  const btnSound = document.getElementById("btnSound");
+  function syncSoundBtn() {
+    btnSound.classList.toggle("active", SND.on);
+    btnSound.textContent = SND.on ? "♪ Sound: On" : "♪ Sound";
+  }
+  function unlockAudio() {
+    if (firstGesture) {
+      firstGesture = false;
+      SND.setOn(true);
+      syncSoundBtn();
+    }
+  }
+
+  function updateBadge() {
+    if (HIDE_HUD) return;
+    if (mode === "clone" && insects.length > 0) {
+      badgeEl.textContent = `${insects.length} bug${insects.length === 1 ? "" : "s"} placed · click Hunt to release`;
+      badgeEl.classList.add("show");
+    } else if (catchCount > 0) {
+      badgeEl.textContent = `Caught: ${catchCount}`;
+      badgeEl.classList.add("show");
+    } else {
+      badgeEl.classList.remove("show");
+    }
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    unlockAudio();
+    canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+    PTR.down = true;
+    PTR.holding = false;
+    PTR.active = true;
+    PTR.x = PTR.px = e.clientX;
+    PTR.y = PTR.py = e.clientY;
+    PTR.vx = PTR.vy = 0;
+    PTR.downT = performance.now();
+    PTR.moved = 0;
+    // Stay strictly in Clone/Still mode if currently in Clone mode! (User can place bugs freely first!)
+    PTR.pettingGecko = mode === "clone" ? null : findGeckoNear(e.clientX, e.clientY, 54 * REF_SCALE);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    const now = performance.now();
+    const dx = e.clientX - PTR.x, dy = e.clientY - PTR.y;
+    if (PTR.active) {
+      PTR.vx = lerp(PTR.vx, dx * 60, 0.35);
+      PTR.vy = lerp(PTR.vy, dy * 60, 0.35);
+    }
+    PTR.px = PTR.x; PTR.py = PTR.y;
+    PTR.x = e.clientX; PTR.y = e.clientY;
+    PTR.active = true;
+    if (PTR.down && mode !== "clone") {
+      PTR.moved += Math.hypot(dx, dy);
+      if (PTR.moved > 28) PTR.pettingGecko = findGeckoNear(e.clientX, e.clientY, 54 * REF_SCALE);
+    } else if (PTR.down) {
+      PTR.moved += Math.hypot(dx, dy);
+    }
+  });
+
+  function onPointerUp(e) {
+    const now = performance.now();
+    const wasTap = PTR.down && !PTR.holding && (now - PTR.downT < 260) && PTR.moved < 14;
+    const x = e.clientX, y = e.clientY;
+    PTR.down = false;
+    PTR.holding = false;
+    PTR.pettingGecko = null;
+    if (e.pointerType !== "mouse") PTR.active = false;
+
+    if (wasTap) {
+      const dbl = (now - PTR.lastTapT < 340) && Math.hypot(x - PTR.lastTapX, y - PTR.lastTapY) < 60;
+      PTR.lastTapT = now; PTR.lastTapX = x; PTR.lastTapY = y;
+      const pan = clamp((x / VW) * 2 - 1, -1, 1);
+
+      if (dbl) {
+        // Double-Click Harmonic Strum + drop a cluster of courtyard insects (respects Clone/Still mode!)
+        SND.strum();
+        spawnRipple(x, y, 1.55, 220, 54);
+        spawnSparkles(x, y, 28, 0, 0, true);
+        for (let k = 0; k < 4; k++) {
+          const a = (k / 4) * TAU + Math.random() * 0.5;
+          spawnInsect(x + Math.cos(a) * 55, y + Math.sin(a) * 55, k % 2 === 0 ? "moth" : "beetle");
+        }
+        updateBadge();
+      } else if (mode === "clone") {
+        // In Still / Yin-Yang Clone mode: click anywhere to place bugs freely WITHOUT starting hunt!
+        spawnInsect(x, y, Math.random() < 0.55 ? "beetle" : "moth");
+        SND.pluck(SND.scaleNote(0.3 + Math.random() * 0.5), 0.095, pan);
+        spawnRipple(x, y, 1.0, 185, 40);
+        spawnSparkles(x, y, 10, 0, -10, true);
+        updateBadge();
+      } else {
+        // Live mode single click: tap gecko to delight it, or drop a live insect anywhere on the marble!
+        const clickedGecko = findGeckoNear(x, y, 50 * REF_SCALE);
+        if (clickedGecko) {
+          clickedGecko.tailExcite = 1.45;
+          clickedGecko.petGlow = 0.95;
+          clickedGecko.blinkState = 1;
+          SND.stoneChime(SND.scaleNote(0.65), 0.09, pan);
+          spawnSparkles(x, y, 10, 0, -15, true);
+          spawnRipple(x, y, 0.9, 175, 38);
+        } else {
+          spawnInsect(x, y, Math.random() < 0.52 ? "beetle" : "moth");
+          SND.pluck(SND.scaleNote(0.3 + Math.random() * 0.5), 0.095, pan);
+          spawnRipple(x, y, 1.15, 190, 42);
+          spawnSparkles(x, y, 12, 0, -10, true);
+          // Alert nearest free gecko smoothly
+          let nearG = null, nd = 1e9;
+          for (const g of geckos) {
+            if (g.prey && !g.prey.dead) continue;
+            const d = Math.hypot(g.spine[0][0] - x, g.spine[0][1] - y);
+            if (d < nd) { nd = d; nearG = g; }
+          }
+          if (nearG) { nearG.wakeDelay = 0; nearG.tailExcite = 1.15; }
+        }
+      }
+    }
+  }
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+  canvas.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse") { PTR.active = false; PTR.down = false; PTR.holding = false; }
+  });
+
+  // Control Dock Wiring
+  const btnAlive = document.getElementById("btnAlive");
+  const btnHunt = document.getElementById("btnHunt");
+  const btnWander = document.getElementById("btnWander");
+  const btnClone = document.getElementById("btnClone");
+  const btnBug = document.getElementById("btnBug");
+  const btnGecko = document.getElementById("btnGecko");
+  const btnSun = document.getElementById("btnSun");
+  const hintEl = document.getElementById("hint");
+
+  function setMode(m) {
+    const prevMode = mode;
+    mode = m;
+    btnAlive.classList.toggle("active", m === "alive");
+    btnHunt.classList.toggle("active", m === "hunt");
+    btnWander.classList.toggle("active", m === "wander");
+    btnClone.classList.toggle("active", m === "clone");
+
+    if (m === "clone") {
+      // Smooth uncut walk-home & curl back into exact Yin-Yang pose (unless already frozen at t=0)!
+      for (const g of geckos) {
+        releasePrey(g);
+        if (prevMode !== "clone") g.cloneSettled = false;
+      }
+    } else {
+      const comingFromClone = (prevMode === "clone");
+      if (m === "hunt") {
+        // Respect bugs the user already placed in Clone mode; only top up if < 2 bugs exist!
+        while (insects.length < 2) spawnInsect();
+      }
+      for (const g of geckos) {
+        g.cloneSettled = false;
+        if (comingFromClone) {
+          // Silky uncut transition from Still/Clone -> Hunt/Alive/Wander!
+          g.wakeBlend = 0.0;
+          g.wakeDelay = g.id * 0.22;
+          g.headingVel = 0;
+          g.speed = 0;
+        } else {
+          g.wakeDelay = 0;
+        }
+        if (m === "wander") {
+          releasePrey(g);
+          g.state = "patrol";
+          pickTerritorialWaypoint(g);
+          g.stateTimer = 3.5 + g.rng() * 3.5;
+        } else if (m === "hunt") {
+          g.state = "bask";
+          g.stateTimer = 0.1;
+        }
+      }
+    }
+    updateBadge();
+  }
+
+  btnAlive.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); setMode("alive"); });
+  btnHunt.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); setMode("hunt"); SND.strum(); });
+  btnWander.addEventListener("click", (e) => { e.stopPropagation(); unlockAudio(); setMode("wander"); });
+  btnClone.addEventListener("click", (e) => { e.stopPropagation(); setMode("clone"); });
+
+  btnBug.addEventListener("click", (e) => {
+    e.stopPropagation(); unlockAudio();
+    // Stays strictly in Clone/Still mode if currently in Clone mode!
+    const bx = VW * (0.20 + Math.random() * 0.60), by = VH * (0.20 + Math.random() * 0.60);
+    spawnInsect(bx, by);
+    spawnRipple(bx, by, 1.0, 180, 40);
+    spawnSparkles(bx, by, 10, 0, -10, true);
+    SND.pluck(SND.scaleNote(0.55), 0.09, 0);
+    updateBadge();
+  });
+
+  btnGecko.addEventListener("click", (e) => {
+    e.stopPropagation(); unlockAudio();
+    if (geckos.length === 2) {
+      const baby = createGecko(2, 0.66);
+      baby.wakeDelay = 0; baby.state = "patrol";
+      geckos.push(baby);
+      btnGecko.textContent = "Geckos: 3";
+      btnGecko.classList.add("active");
+      spawnRipple(baby.spine[0][0], baby.spine[0][1], 1.2, 180, 44);
+      SND.stoneChime(SND.scaleNote(0.8), 0.1, -0.5);
+    } else {
+      geckos.length = 2;
+      btnGecko.textContent = "Geckos: 2";
+      btnGecko.classList.remove("active");
+    }
+  });
+
+  btnSun.addEventListener("click", (e) => {
+    e.stopPropagation();
+    sunEnabled = !sunEnabled;
+    btnSun.classList.toggle("active", sunEnabled);
+  });
+
+  btnSound.addEventListener("click", (e) => {
+    e.stopPropagation();
+    firstGesture = false;
+    SND.setOn(!SND.on);
+    syncSoundBtn();
+    if (SND.on) SND.stoneChime(SND.scaleNote(0.5), 0.08, 0);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "1") setMode("alive");
+    else if (e.key === "2") setMode("hunt");
+    else if (e.key === "3") setMode("wander");
+    else if (e.key === "4") setMode("clone");
+    else if (e.key === "m" || e.key === "M") { firstGesture = false; SND.setOn(!SND.on); syncSoundBtn(); }
+    else if (e.key === " ") { e.preventDefault(); spawnInsect(); }
+  });
+
+  window.addEventListener("resize", () => {
+    buildTravertineFloor();
+    rebuildHomePoses();
+  });
+
+  // =========================================================================
+  // 13. BOOTSTRAP & VERIFICATION HOOK
+  // =========================================================================
+  buildTravertineFloor();
+  initGeckos(2);
+  setMode(mode);
+  if (mode !== "clone") {
+    // Seed initial lively courtyard insects right away!
+    spawnInsect(REF_OX + 368 * REF_SCALE, REF_OY + 495 * REF_SCALE, "beetle");
+    spawnInsect(REF_OX + 520 * REF_SCALE, REF_OY + 460 * REF_SCALE, "moth");
+    spawnInsect(REF_OX + 190 * REF_SCALE, REF_OY + 540 * REF_SCALE, "hoverfly");
+  }
+
+  if (!HIDE_HUD && mode !== "clone") {
+    setTimeout(() => hintEl.classList.add("show"), 700);
+    setTimeout(() => hintEl.classList.remove("show"), 7000);
+  }
+
+  window.__MOSAIC__ = {
+    setMode,
+    spawnInsect,
+    spawnRipple,
+    triggerHoldLure(x, y) {
+      PTR.active = true; PTR.down = true; PTR.holding = true; PTR.pettingGecko = null;
+      PTR.x = x; PTR.y = y;
+    },
+    releaseHold() {
+      PTR.down = false; PTR.holding = false; PTR.pettingGecko = null;
+    },
+    stepTo(seconds) {
+      const step = 1 / 60;
+      const steps = Math.max(1, Math.round(Math.max(0, seconds - simTime) / step));
+      for (let i = 0; i < steps; i++) {
+        simTime += step;
+        stepAll(step, simTime);
+      }
+      renderAll(simTime);
+    },
+    getInfo() {
+      let minClear = 1e9;
+      for (let a = 0; a < geckos.length; a++) {
+        const gA = geckos[a], scA = REF_SCALE * gA.scaleMult;
+        for (let b = a + 1; b < geckos.length; b++) {
+          const gB = geckos[b], scB = REF_SCALE * gB.scaleMult;
+          for (let i = 0; i < SPINE_N; i++) {
+            for (let j = 0; j < SPINE_N; j++) {
+              const d = Math.hypot(gA.spine[i][0] - gB.spine[j][0], gA.spine[i][1] - gB.spine[j][1]);
+              const surfGap = d - (geckoHalfWidth(gA.sArr[i]) * scA + geckoHalfWidth(gB.sArr[j]) * scB);
+              if (surfGap < minClear) minClear = surfGap;
+            }
+          }
+        }
+      }
+      return {
+        mode,
+        floorTiles: floorTiles.length,
+        minClearancePx: Math.round(minClear * 10) / 10,
+        geckos: geckos.map(g => ({
+          id: g.id, state: g.state,
+          head: [Math.round(g.spine[0][0]), Math.round(g.spine[0][1])],
+          tail: [Math.round(g.spine[SPINE_N - 1][0]), Math.round(g.spine[SPINE_N - 1][1])],
+          tongueActive: g.tongue.active,
+          speed: Math.round(g.speed)
+        })),
+        insects: insects.length,
+        catches: catchCount
+      };
+    }
+  };
+
+  if (FROZEN_T) {
+    if (INIT_T > 0) window.__MOSAIC__.stepTo(INIT_T);
+    else { stepAll(1 / 60, 0); renderAll(0); }
+  } else {
+    let lastNow = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+      simTime += dt;
+      stepAll(dt, simTime);
+      renderAll(simTime);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>

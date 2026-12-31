@@ -1,0 +1,27 @@
+{
+  "title": "Opus Vermiculatum — Living Gecko Mosaic Ecosystem",
+  "slug": "opus-vermiculatum",
+  "summary": "A living Roman mosaic ecosystem with animated geckos, insect hunts, tactile stone chimes, and a sunlit Mediterranean soundscape.",
+  "createdAt": "2026-11-23",
+  "model": {
+    "name": "Gemini 4 Neon",
+    "vendor": "Google"
+  },
+  "kind": "experience",
+  "tags": [
+    "gecko",
+    "mosaic",
+    "interactive",
+    "generative-art",
+    "music",
+    "simulation"
+  ],
+  "tech": [
+    "canvas",
+    "web-audio"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "index.html"
+}
