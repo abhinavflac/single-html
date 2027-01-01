@@ -1,0 +1,29 @@
+{
+  "title": "Infinite Pelican",
+  "slug": "infinite-pelican",
+  "summary": "An infinite cinematic zoom from a scarf-wearing pelican on a seaside ride into cells, DNA, atoms, and galaxies, with procedural visuals and sound.",
+  "createdAt": "2027-01-01",
+  "model": {
+    "name": "Grok 5",
+    "vendor": "xAI"
+  },
+  "kind": "film",
+  "tags": [
+    "pelican",
+    "zoom",
+    "cinematic",
+    "procedural",
+    "webgl"
+  ],
+  "tech": [
+    "canvas",
+    "webgl",
+    "shaders",
+    "web-audio",
+    "base64"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "cover": "cover.jpg",
+  "sourceFile": "infinite_pelican.html"
+}

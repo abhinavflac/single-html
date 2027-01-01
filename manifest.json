@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T12:40:24.301Z",
+  "generatedAt": "2027-01-01T12:47:00.504Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,7 +9,7 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 10,
+  "count": 11,
   "entries": [
     {
       "slug": "aurelia",
@@ -158,6 +158,43 @@
       "url": "entries/angry-herbs/index.html",
       "viewerUrl": "viewer.html?slug=angry-herbs",
       "sizeBytes": 240484
+    },
+    {
+      "slug": "infinite-pelican",
+      "title": "Infinite Pelican",
+      "summary": "An infinite cinematic zoom from a scarf-wearing pelican on a seaside ride into cells, DNA, atoms, and galaxies, with procedural visuals and sound.",
+      "model": {
+        "name": "Grok 5",
+        "vendor": "xAI"
+      },
+      "kind": "film",
+      "tags": [
+        "pelican",
+        "zoom",
+        "cinematic",
+        "procedural",
+        "webgl"
+      ],
+      "tech": [
+        "canvas",
+        "webgl",
+        "shaders",
+        "web-audio",
+        "base64"
+      ],
+      "createdAt": "2027-01-01",
+      "featured": false,
+      "entry": "index.html",
+      "cover": "cover.jpg",
+      "live": null,
+      "series": null,
+      "variant": null,
+      "sourceFile": "infinite_pelican.html",
+      "path": "entries/infinite-pelican/index.html",
+      "viewerPath": "viewer.html?slug=infinite-pelican",
+      "url": "entries/infinite-pelican/index.html",
+      "viewerUrl": "viewer.html?slug=infinite-pelican",
+      "sizeBytes": 2643163
     },
     {
       "slug": "blue-hour",
