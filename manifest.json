@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2027-01-01T12:47:00.504Z",
+  "generatedAt": "2027-01-01T13:00:22.773Z",
   "site": {
     "title": "Single HTML",
     "tagline": "One file. One world.",
@@ -9,7 +9,7 @@
     "repoUrl": "https://github.com/abhinavflac/single-html",
     "baseUrl": ""
   },
-  "count": 11,
+  "count": 12,
   "entries": [
     {
       "slug": "aurelia",
@@ -195,6 +195,40 @@
       "url": "entries/infinite-pelican/index.html",
       "viewerUrl": "viewer.html?slug=infinite-pelican",
       "sizeBytes": 2643163
+    },
+    {
+      "slug": "one-line-one-life",
+      "title": "One line, one life",
+      "summary": "A 40-second looping film in which one unbroken ink line draws a whole life, accompanied by synthesized piano and pen-scratch sound.",
+      "model": {
+        "name": "Grok 5",
+        "vendor": "xAI"
+      },
+      "kind": "film",
+      "tags": [
+        "line-art",
+        "animation",
+        "generative-art",
+        "music",
+        "short-film"
+      ],
+      "tech": [
+        "canvas",
+        "web-audio"
+      ],
+      "createdAt": "2027-01-01",
+      "featured": false,
+      "entry": "index.html",
+      "cover": null,
+      "live": null,
+      "series": null,
+      "variant": null,
+      "sourceFile": "one-line.html",
+      "path": "entries/one-line-one-life/index.html",
+      "viewerPath": "viewer.html?slug=one-line-one-life",
+      "url": "entries/one-line-one-life/index.html",
+      "viewerUrl": "viewer.html?slug=one-line-one-life",
+      "sizeBytes": 34876
     },
     {
       "slug": "blue-hour",

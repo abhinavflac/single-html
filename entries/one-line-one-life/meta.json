@@ -1,0 +1,25 @@
+{
+  "title": "One line, one life",
+  "slug": "one-line-one-life",
+  "summary": "A 40-second looping film in which one unbroken ink line draws a whole life, accompanied by synthesized piano and pen-scratch sound.",
+  "createdAt": "2027-01-01",
+  "model": {
+    "name": "Grok 5",
+    "vendor": "xAI"
+  },
+  "kind": "film",
+  "tags": [
+    "line-art",
+    "animation",
+    "generative-art",
+    "music",
+    "short-film"
+  ],
+  "tech": [
+    "canvas",
+    "web-audio"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "sourceFile": "one-line.html"
+}
