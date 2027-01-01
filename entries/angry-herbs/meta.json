@@ -1,0 +1,30 @@
+{
+  "title": "Angry Herbs",
+  "slug": "angry-herbs",
+  "summary": "A cinematic 3D slingshot physics game where furious kitchen herbs demolish elaborate food forts across eight levels.",
+  "createdAt": "2027-01-01",
+  "model": {
+    "name": "Grok 5",
+    "vendor": "xAI"
+  },
+  "kind": "experience",
+  "tags": [
+    "game",
+    "physics",
+    "3d",
+    "herbs",
+    "interactive"
+  ],
+  "tech": [
+    "three.js",
+    "webgl",
+    "shaders",
+    "rapier",
+    "canvas",
+    "svg",
+    "web-audio"
+  ],
+  "featured": false,
+  "entry": "index.html",
+  "sourceFile": "Angry Herbs.html"
+}
